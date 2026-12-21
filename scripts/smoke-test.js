@@ -180,6 +180,25 @@ check('Manuelles Fenster bleibt beim Reload erhalten', to.value === '2035-12-27'
 sandbox.processInput('');
 check('Leere Quelle leert und sperrt die Datumsfelder', from.disabled && to.disabled && !from.value && !to.value);
 
+// Das verzögerte Speichern nach Strg+Rad kann während des Dateiwechsels laufen.
+const storage = new Map();
+sandbox.localStorage = { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) };
+let saveZoom;
+sandbox.setTimeout = fn => { saveZoom = fn; };
+sandbox.clearTimeout = () => {};
+run("currentFileHandle = { name: 'first.puml' }");
+sandbox.processInput(source);
+change(to, '2026-01-19');
+element('svg-wrap').wheel({ ctrlKey: true, deltaY: -1, offsetX: 0, preventDefault() {} });
+const zoom = view.ppd;
+run("currentFileHandle = { name: 'second.puml' }");
+saveZoom();
+sandbox.processInput(source);
+check('Beim Laden der nächsten Datei bleibt ihr Zeitfenster unabhängig', to.value === '2026-01-24');
+run("currentFileHandle = { name: 'first.puml' }");
+sandbox.processInput(source);
+check('Verzögertes Speichern gehört zur angezeigten Datei', to.value === '2026-01-19' && view.ppd === zoom);
+
 console.log('\nRepo-Dateien (Regression):');
 const fixtures = [
   { file: 'example.puml', expectWarnings: 0, expectUnresolved: 0 },

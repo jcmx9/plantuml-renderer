@@ -2961,7 +2961,9 @@ function lsSet(key, val) {
 // Datei, für die zuletzt Per-Datei-Prefs angewendet wurden (siehe processInput).
 let restoredFor;
 function prefsFileName() {
-  return currentFileHandle?.name ?? null;
+  // Während des Ladens zeigt currentFileHandle schon auf die nächste Datei.
+  // Ein ausstehendes Speichern nach Strg+Rad gehört noch zur sichtbaren Ansicht.
+  return restoredFor?.name ?? null;
 }
 
 // Persistenz für UI-Einstellungen. Verzeichnis-Handle ist bereits in IndexedDB,
