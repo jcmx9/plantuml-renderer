@@ -14,3 +14,8 @@
 !.github/
 !.github/workflows/
 !.github/workflows/*.yml
+!openspec/
+!openspec/config.yaml
+!openspec/**/
+!openspec/**/*.md
+!openspec/changes/*/.openspec.yaml

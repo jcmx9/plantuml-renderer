@@ -2,8 +2,7 @@
 // Dependency-freier Smoke-Test für plantuml-renderer.html.
 // Extrahiert das Inline-<script> in eine vm-Sandbox und prüft die reine
 // Pipeline (parsePlantUML → resolveItems → computeCriticalPath) sowie die
-// Security-Helper. KEIN DOM nötig — die hier getesteten Funktionen sind
-// DOM-frei (Canvas-Messung hat einen Node-Fallback).
+// Security-Helper. Ein kleiner DOM-Ersatz testet zusätzlich die Ansichtssteuerung.
 //
 //   node scripts/smoke-test.js
 //
@@ -20,15 +19,29 @@ const HTML = path.join(ROOT, 'plantuml-renderer.html');
 
 // --- Inline-JS aus der HTML extrahieren (letzter <script>-Block am Dateiende) ---
 const html = fs.readFileSync(HTML, 'utf8');
-const m = html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/i)
-       || html.match(/<script>([\s\S]*)<\/script>/i);
-if (!m) { console.error('FEHLER: kein <script>-Block in der HTML gefunden'); process.exit(1); }
-
-const sandbox = { console };
-vm.createContext(sandbox);
-// Der DOMContentLoaded-Init-Block wirft ohne DOM — bewusst schlucken, die
-// Funktions-Deklarationen sind davor schon im Kontext registriert.
-try { vm.runInContext(m[1], sandbox, { timeout: 5000 }); } catch (e) { /* DOM-Init ignorieren */ }
+const lines = html.split(/\r?\n/);
+const start = lines.findIndex(l => l.trim() === '<script>');
+const end = lines.findLastIndex(l => l.trim() === '</script>');
+if (start < 0 || end <= start) throw new Error('Inline-Skript fehlt');
+let init;
+const elements = new Map();
+function element(id) {
+  if (!elements.has(id)) elements.set(id, {
+    id, value: '', style: {}, checked: true, clientWidth: 800,
+    addEventListener(type, fn) { this[type] = fn; },
+    querySelector() { return null; }, replaceChildren() {},
+  });
+  return elements.get(id);
+}
+const sandbox = vm.createContext({
+  console, window: { addEventListener() {} },
+  document: {
+    getElementById: element,
+    addEventListener(type, fn) { if (type === 'DOMContentLoaded') init = fn; },
+  },
+});
+const run = code => vm.runInContext(code, sandbox, { timeout: 5000 });
+run(lines.slice(start + 1, end).join('\n'));
 
 const { parsePlantUML, resolveItems, computeCriticalPath, safeHref, safeColor } = sandbox;
 
@@ -117,15 +130,69 @@ check('lasts 3 days = 3 Tage', taskSpan('Project starts 2026-01-05\n[A] starts 2
 check('parseDate: Jahr 0020 bleibt 20 (nicht 1920)', parseDate('0020-01-05').getFullYear() === 20);
 check('daysBetween über Zeitumstellung', daysBetween(parseDate('2026-03-28'), parseDate('2026-03-30')) === 2);
 
+console.log('\nAnsicht bei blockiertem Speicher:');
+// Dateizugriff und DOM-Ausgabe außerhalb des Diagramms entfallen in Node.
+run('restoreDir = startAutoReload = renderSourcePreview = showWarnings = () => {}');
+init();
+const view = run('state');
+const from = element('date-from'), to = element('date-to');
+function change(input, value) {
+  input.value = value;
+  input.change({ target: input });
+}
+for (const input of [from, to]) {
+  let error;
+  try { change(input, '2026-01-01'); } catch (e) { error = e; }
+  check(input.id + ' vor dem Laden geschützt', !error && !view.wStart && !view.wEnd, error);
+}
+const source = 'Project starts 2026-01-05\n-- Phase --\n[A] starts 2026-01-05 and lasts 5 days';
+run("currentFileHandle = { name: 'a.puml' }");
+sandbox.processInput(source);
+element('btn-zoom-100').click();
+element('btn-collapse-all').click();
+sandbox.processInput(source.replace('5 days', '6 days'));
+check('Reload behält 100 % und aktualisiert das automatische Fenster',
+  view.ppd === 14 && to.value === '2026-01-25');
+check('Reload behält eingeklappte Abschnitte', view.collapsedSections.has('Phase'));
+run("currentFileHandle = { name: 'b.puml' }");
+sandbox.processInput(source);
+check('Dateiwechsel trennt gleichnamige Abschnitte', !view.collapsedSections.has('Phase'));
+element('btn-collapse-all').click();
+run("currentFileHandle = { name: 'b.puml' }"); // anderer Ordner, gleicher Dateiname
+sandbox.processInput(source);
+check('Ohne Speicher trennt ein neuer Datei-Handle auch gleichnamige Dateien',
+  !view.collapsedSections.has('Phase'));
+change(to, '2035-12-28');
+check('3651 Tage abgelehnt und Bis zurückgesetzt', to.value === '2026-01-24' && view.windowMode === 'auto');
+change(from, '2010-01-01');
+check('Zu frühes Von zurückgesetzt', from.value === '2025-12-29');
+sandbox.document.activeElement = to;
+change(to, '0020-01-20');
+check('Jahreseingabe bleibt während des Tippens möglich', to.value === '0020-01-20'
+  && dateToISO(view.wEnd) === '2026-01-24');
+sandbox.document.activeElement = null;
+to.blur();
+check('Unfertiges Jahr wird beim Verlassen zurückgesetzt', to.value === '2026-01-24');
+change(to, '2035-12-27');
+check('Genau 3650 Tage zulässig', dateToISO(view.wEnd) === '2035-12-27' && view.windowMode === 'manual');
+sandbox.processInput(source);
+check('Manuelles Fenster bleibt beim Reload erhalten', to.value === '2035-12-27');
+sandbox.processInput('');
+check('Leere Quelle leert und sperrt die Datumsfelder', from.disabled && to.disabled && !from.value && !to.value);
+
 console.log('\nRepo-Dateien (Regression):');
 const fixtures = [
   { file: 'example.puml', expectWarnings: 0, expectUnresolved: 0 },
   // Lokale Zusatzdatei (nicht getrackt) — wird übersprungen, wenn nicht vorhanden.
-  { file: 'test-outer-labels.puml', expectWarnings: 0, expectUnresolved: 0 },
+  { file: 'test-outer-labels.puml', optional: true, expectWarnings: 0, expectUnresolved: 0 },
 ];
 for (const fx of fixtures) {
   const fp = path.join(ROOT, fx.file);
-  if (!fs.existsSync(fp)) { console.log(`  – ${fx.file} (nicht vorhanden, übersprungen)`); continue; }
+  if (!fs.existsSync(fp)) {
+    if (fx.optional) console.log(`  – ${fx.file} (nicht vorhanden, übersprungen)`);
+    else check(`${fx.file} vorhanden`, false, 'Pflichtdatei fehlt');
+    continue;
+  }
   const r = pipeline(fs.readFileSync(fp, 'utf8'));
   check(`${fx.file}: parseWarnings=${fx.expectWarnings}`, r.parseWarnings === fx.expectWarnings, `ist ${r.parseWarnings}`);
   if (fx.expectUnresolved !== undefined)
