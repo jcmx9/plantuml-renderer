@@ -184,6 +184,17 @@ async function browserChecks(demo) {
       processInput('Project starts 2027-01-02\n[Neu] requires 2 days');
       check('Fehlgeschlagene Ansicht nicht exportierbar', [...document.querySelectorAll('[data-export]')].every(b=>b.disabled));
     } finally { buildSVG = build; }
+    processInput(['Project starts 2026-03-01','-- Gefaltet --','[A] happens 2026-03-02',
+      '[Intern] requires 2 days','note bottom','Vertraulich','end note','[Intern] displays on same row as [A]'].join('\n'));
+    click('chk-milestones');
+    click('btn-collapse-all');
+    const collapsed = await asText('btn-export-clean-html');
+    check('Gefaltete Zeile mit verborgenem Meilenstein bleibt auch im Export verborgen',
+      !main().querySelector('[data-key="Intern"]') && collapsed.includes('Gefaltet') && !/Intern|Vertraulich/.test(collapsed));
+    click('btn-expand-all');
+    check('Die aufgeklappte Ersatzzeile zeigt die Notiz wieder', main().querySelector('[data-key="Intern"]') &&
+      (await asText('btn-export-svg')).includes('Vertraulich'));
+    click('chk-milestones');
     const privatePlan = ["' INTERN $& " + '<' + '/script> let EMBEDDED_VIEW = null;',
       'Project starts 2026-02-01', '[Sichtbar] as [aliasPrivat] requires 2 days',
       'note bottom', 'Hinweis', 'NurImVolltext', 'end note',
@@ -277,6 +288,18 @@ async function browserChecks(demo) {
       && pages()[0].textContent.includes('Titel <Probe>') && !pages()[0].textContent.includes('1 / 1'));
     click('print-close');
     check('Zurück aus der Vorschau', !id('print-preview').open && state.rawText === demo);
+    processInput('[Früh] happens 2026-03-01\n[Später] starts 2026-03-05 and lasts 2 days');
+    state.ppd = 25;
+    click('chk-milestones');
+    click('btn-export-pdf');
+    const dayX = Math.round(+main().querySelector('[data-key="Später"] .bar-shape').getAttribute('x') + 12.5);
+    const fifthAtStart = axis => [...axis.querySelectorAll('text')].some(t =>
+      t.textContent === 'T5' && +t.getAttribute('x') === dayX);
+    check('Ohne expliziten Projektstart stimmt T5 in Grafik und Druck trotz verborgenem Meilenstein überein',
+      !main().querySelector('[data-key="Früh"]') && fifthAtStart(main().querySelector('[data-sticky="header"]'))
+      && fifthAtStart(pages()[0].querySelector('.print-axis')));
+    click('print-close');
+    click('chk-milestones');
     // Ab jetzt den tatsächlichen Poll-Callback gezielt aufrufen, damit keine
     // Uhrzeit zwischen die einzelnen Testschritte geraten kann.
     stopAutoReload();
@@ -376,7 +399,9 @@ async function runBrowser() {
   const errors = [];
   const finished = new Promise((resolve,reject) => {
     child.once('error',reject);
-    child.once('exit',resolve);
+    // Beim exit-Ereignis können Chrome-Hilfsprozesse noch ins Profil schreiben.
+    // close kommt erst, wenn auch die zugehörigen Pipes geschlossen sind.
+    child.once('close',resolve);
   });
   const timer = setTimeout(() => child.kill('SIGKILL'),60000);
   child.stderr.setEncoding('utf8').on('data',s => { log = (log+s).slice(-1800); });
@@ -479,12 +504,18 @@ async function runBrowser() {
   try {
     await Promise.race([test(),finished.then(() => { throw new Error('Chromium unerwartet beendet. '+log); })]);
   } finally {
-    if (child.exitCode === null && !child.signalCode) child.kill();
+    if (child.pid && child.exitCode === null && !child.signalCode && child.stdio[3].writable) {
+      // Das Profil vor dem Aufräumen regulär schließen. Das Timeout bleibt
+      // als Absicherung aktiv, falls der Browser nicht mehr reagiert.
+      send('Browser.close').catch(() => child.kill());
+    }
     await finished.catch(() => {});
     clearTimeout(timer);
   }
 }
-runBrowser().catch(error => {
+// Unter Linux können einzelne Dateien noch während des ersten Löschversuchs
+// erscheinen. Asynchron erneut einlesen und dabei nur das eigene Profil löschen.
+runBrowser().finally(() => fs.promises.rm(tmp,{recursive:true,force:true,maxRetries:6,retryDelay:200})).catch(error => {
   console.error(error);
   process.exitCode = 1;
-}).finally(() => fs.rmSync(tmp,{recursive:true,force:true,maxRetries:3}));
+});

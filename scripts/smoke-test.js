@@ -323,6 +323,32 @@ const fixedEnd = resolveItems(parsePlantUML("[A] starts at [Fehlt]'s end and end
 check('Ein festes Ende verdeckt keine fehlende Startreferenz',
   !fixedEnd[0].start && fixedEnd._unresolvedDetails?.[0]?.afterTask === 'Fehlt'
   && fixedEnd._unresolvedDetails[0].sourceLine === 1);
+const anchoredEnd = resolveItems(parsePlantUML(`Project starts 2026-03-01
+[A] requires 2 days
+[B] starts at [A]'s end and ends 2026-03-10`).rawItems);
+const anchoredTiming = computeCriticalPath(anchoredEnd).timing.get('B');
+check('Bei festem Ende bestimmt der Vorgänger den Start in Balken und CPM',
+  dateToISO(anchoredEnd[1].start) === '2026-03-03' && dateToISO(anchoredEnd[1].end) === '2026-03-11'
+  && anchoredTiming?.slack === 0 && dateToISO(anchoredTiming.latestStart) === '2026-03-03'
+  && dateToISO(anchoredTiming.latestEnd) === '2026-03-11');
+const workingOffset = resolveItems([
+  { type:'task', name:'B', afterTask:'A', end:parseDate('2026-03-13'), offset:1, offsetWorkDays:true, duration:1 },
+  { type:'milestone', name:'A', date:parseDate('2026-03-06') },
+], new Set(['2026-03-09']), new Set([0,6]));
+check('Bei festem Ende überspringt der Arbeitstageversatz Wochenende und Schließtag',
+  dateToISO(workingOffset[0].start) === '2026-03-10' && dateToISO(workingOffset[0].end) === '2026-03-13');
+const pendingEnd = resolveItems(parsePlantUML(`[A] starts at [Fehlt]'s end
+[B] starts at [A]'s end and ends 2026-03-10`).rawItems);
+check('Auch ein vorhandener, ungelöster Vorgänger lässt den Start bei festem Ende offen',
+  !pendingEnd[1].start && dateToISO(pendingEnd[1].end) === '2026-03-11'
+  && pendingEnd._unresolvedDetails?.some(it => it.key === 'B' && it.afterTask === 'A')
+  && !computeCriticalPath(pendingEnd).timing.has('B'));
+const bothAnchors = resolveItems([
+  { type:'milestone', name:'Ziel', date:parseDate('2026-03-11') },
+  { type:'task', name:'B', afterTask:'Fehlt', endAfterTask:'Ziel', duration:1 },
+]);
+check('Auch ein aufgelöster Endanker darf keinen fehlenden Startanker ersetzen',
+  !bothAnchors[1].start && dateToISO(bothAnchors[1].end) === '2026-03-11');
 
 console.log('\nCPM-Termine und bestimmende Nachfolger:');
 function analyze(source) {
@@ -358,6 +384,17 @@ check('Keine Puffer für isolierte, rein visuelle, parallele oder unaufgelöste 
   times && ['Ohne', 'Parallel', 'Frei', 'Optisch', 'Offen'].every(k => !times.has(k)));
 check('Reine Startkopplung am Komponentenende begründet keinen Puffer',
   analyze("[A] requires 2 days then [B] requires 1 day\n[C] starts at [A]'s start and requires 10 days").timing?.size === 0);
+sandbox.loadSnapshot('parallel.puml', `Project starts 2026-03-01
+[A] requires 1 day
+[B] starts at [A]'s start and requires 2 days`);
+const [shorter, longer] = view.parsed.rawItems;
+const parallelInfo = sandbox.timingText(longer);
+check('Reine Startkopplung erklärt die kritische Markierung ohne einen Puffer vorzutäuschen',
+  view.cp.criticalNodes.has('B') && !view.cp.timing.has('B') && /kritisch/i.test(parallelInfo)
+  && parallelInfo.includes('BETA') && parallelInfo.includes('Puffer nicht bestimmbar')
+  && parallelInfo.includes('Ende-Start') && !/\d/.test(parallelInfo));
+check('Die kürzere parallele Aufgabe bleibt ohne kritische Markierung',
+  !view.cp.criticalNodes.has('A') && !/kritisch/i.test(sandbox.timingText(shorter)));
 const mixed = analyze("[A] requires 2 days then [B] requires 1 day\n[C] starts at [A]'s start and requires 10 days then [D] requires 1 day");
 check('Zwei über den Start verbundene Ende-Start-Ketten teilen das belegte Komponentenende',
   mixed.timing.get('A')?.slack === 8 && mixed.timing.get('D')?.slack === 0);
@@ -498,6 +535,8 @@ function checkPaths(svg, expected, description) {
     errors.length ? errors.slice(0, 3).join(', ') : arrows.length + ' Pfeile');
 }
 const drawingDemo = fs.readFileSync(path.join(ROOT, 'example.puml'), 'utf8');
+check('Die Dokumentation der Demo beginnt am Ende der API-Arbeiten',
+  taskSpan(drawingDemo, 'doc') === '2026-06-12..2026-07-04');
 const incomplete = drawingDemo.replace(/^\[Stakeholder workshop\].*$/m, '');
 let partialSVG, renderError;
 try { partialSVG = drawPlan(incomplete, 14); } catch (e) { renderError = e; }
@@ -515,6 +554,48 @@ for (const ppd of [4,8,14,30]) {
 const folded = drawPlan(drawingDemo, 8, ['Reference forms']);
 check('Ausgeblendete gemeinsame Zeilen hinterlassen keine einzelnen Aufgaben oder Meilensteine',
   !/data-(key|row)="(Parallel B|Side note)"/.test(folded) && folded.includes('data-key="qa"'));
+const sharedMilestone = `Project starts 2026-03-01
+-- Gefaltet --
+[Anfang] as [A] happens 2026-03-02
+[B] requires 2 days
+note bottom
+Vertraulich
+end note
+[B] displays on same row as [Anfang]`;
+const currentSVG = () => element('svg-wrap').innerHTML;
+element('chk-milestones').checked = false;
+sandbox.loadSnapshot('gemeinsam.puml', sharedMilestone);
+element('btn-collapse-all').click();
+check('Faltung bei verborgenem Meilenstein entfernt die geteilte Zeile einschließlich Notiz',
+  currentSVG().includes('data-section-name="Gefaltet"') && !/data-(key|row)="B"|Vertraulich/.test(currentSVG()));
+element('btn-expand-all').click();
+check('Ausgeklappt bleibt die Aufgabe ohne den Meilenstein als eigene Zeile sichtbar',
+  currentSVG().includes('data-row="B"') && currentSVG().includes('Vertraulich') && !currentSVG().includes('data-key="A"'));
+sandbox.processInput(sharedMilestone.replace('[B] requires', '-- Andere --\n[B] requires'));
+view.collapsedSections.add('Andere');
+sandbox.render();
+check('Bei ausgeblendetem Host gilt auch über Abschnittsgrenzen der Abschnitt des Hosts',
+  /data-key="B"[^>]+data-section="Gefaltet"/.test(currentSVG()));
+element('chk-milestones').checked = true;
+sandbox.render();
+check('Sichtbarer Host und Aufgabe teilen sich trotz Faltung des Quellabschnitts eine Zeile',
+  currentSVG().includes('Anfang / B') && currentSVG().includes('data-key="B"'));
+const badHost = sharedMilestone.replace('row as [Anfang]', 'row as [Gefaltet]');
+check('Ein Abschnitt ist kein Host und die Ersatzzeile bleibt einklappbar',
+  drawPlan(badHost, 8).includes('data-row="B"') && !drawPlan(badHost, 8, ['Gefaltet']).includes('Vertraulich'));
+check('Bei fehlendem Host bleibt die Ersatzzeile im eingeklappten Abschnitt verborgen',
+  !drawPlan(badHost.replace('row as [Gefaltet]', 'row as [Fehlt]'), 8, ['Gefaltet']).includes('Vertraulich'));
+sandbox.loadSnapshot('ohne-start.puml', '[Früh] happens 2026-03-01\n[Später] starts 2026-03-05 and lasts 2 days');
+view.ppd = 25;
+for (const show of [true, false]) {
+  element('chk-milestones').checked = show;
+  sandbox.render();
+  const barX = Number(currentSVG().match(/data-key="Später"[^>]*><rect class="bar-shape" x="([^"]+)"/)?.[1]);
+  const fifth = +currentSVG().match(/<text x="([^"]+)"[^>]*>T5<\/text>/)?.[1];
+  check('Projektbeginn bleibt beim '+(show ? 'Einblenden' : 'Ausblenden')+' des frühesten Meilensteins gleich',
+    fifth === Math.round(barX + 12.5));
+}
+element('chk-milestones').checked = true;
 checkPaths(drawPlan(drawingDemo, 0.5), 23, 'Eine Raute auf gemeinsamer Zeile versperrt bei kleinem Zoom keinen Anschluss');
 const staggered = parsePlantUML(`Project starts 2026-01-01
 [A] starts 2026-01-04 and lasts 1 day
@@ -654,6 +735,39 @@ async function checkFileOrder() {
   check('Später gewählte Ordnerdatei wird geladen', run('currentFileHandle') === b &&
     view.rawText.includes('[B.puml]') && storage.get('gantt-lastFile') === b.name);
 
+  for (const stage of ['getFile','text']) {
+    const fail = async () => { throw new Error('belegt'); };
+    const failed = handle('Defekt.puml');
+    failed.getFile = stage === 'getFile' ? fail : async () => ({ ...file(failed.name), text:fail });
+    sandbox.folder.getFileHandle = async () => failed;
+    await choose(failed.name);
+    check('Ordnerfehler in '+stage+' lässt keine falsche Auswahl zurück',
+      !select.value && run('currentFileHandle') === b && !run('sourceReady') && view.rawText.includes('[B.puml]'));
+    await element('btn-reload').click();
+    check('Reload nach Ordnerfehler in '+stage+' bezieht sich auf die angezeigte Datei',
+      !select.value && run('sourceReady') && view.rawText.includes('[B.puml]') &&
+      element('file-status').textContent.startsWith('B.puml'));
+  }
+  let rejectRead;
+  const reading = new Promise(start => {
+    sandbox.folder.getFileHandle = async name => ({ ...handle(name), getFile:() => new Promise((_,reject) => {
+      rejectRead = reject;
+      start();
+    }) });
+  });
+  const lateRead = choose('Alt.puml');
+  await reading;
+  sandbox.folder.getFileHandle = async () => b;
+  await choose(b.name);
+  rejectRead(new Error('zu spät'));
+  await lateRead;
+  check('Verspäteter Lesefehler setzt die neuere Ordnerauswahl nicht zurück',
+    select.value === b.name && run('sourceReady') && run('currentFileHandle') === b);
+  sandbox.folder.getFileHandle = async () => { throw new Error('Ordner fehlt'); };
+  await choose('weg.puml');
+  check('Ordnerfehler vor dem Lesen leert die Auswahl auch bei nicht aktualisierbarer Liste',
+    !select.value && run('currentFileHandle') === b && view.rawText.includes('[B.puml]'));
+
   let rejectOld;
   sandbox.folder.getFileHandle = () => new Promise((_, reject) => { rejectOld = reject; });
   const missing = choose('weg.puml');
@@ -707,6 +821,16 @@ async function checkFileOrder() {
   await oldPoll;
   check('Ausstehender Auto-Reload blockiert keine neue Datei', run('currentFileHandle') === c &&
     view.rawText.includes('[Aktualisiert]'));
+  const activeStatus = element('file-status').textContent;
+  const activePlan = view.parsed;
+  c.getFile = async () => { throw new Error('belegt'); };
+  await sandbox.pollCurrentFile();
+  check('Vorübergehender Lesefehler lässt den letzten Stand sichtbar',
+    element('file-status').textContent.includes('Lesefehler') && view.parsed === activePlan);
+  c.getFile = async () => ({ ...file('Aktualisiert'), lastModified:2 });
+  await sandbox.pollCurrentFile();
+  check('Auto-Reload setzt den Fehlerstatus auch bei unverändertem Zeitstempel ohne Neuladen zurück',
+    element('file-status').textContent === activeStatus && view.parsed === activePlan);
 }
 
 // Eine allein wartende Promise hält Node nicht am Leben.

@@ -12,3 +12,5 @@ Die App bleibt eine lokale HTML-Datei. Der externe Editor schreibt die Quelle. D
 - Die Berechnung verwendet die aufgelösten Kalenderdauern und Abstände. Fehlende Fortschrittswerte, unauflösbare Termine und widersprüchliche Komponenten begründen keine Prognosen.
 - Die Druckvorschau hält den sichtbaren Stand beim Öffnen fest. Zeilen und Tagesgrenzen bestimmen die Aufteilung. Jede Seite beschriftet die eigenen Zeitabschnitte. Bei mehr als 80 Seiten kann der Benutzer die Schriftgröße, den Zeitraum oder den Zoom ändern.
 - Die Anwendung schreibt keine Projektdaten in die Quelldatei. Ein später abgeschlossener Lesevorgang darf eine neuere Auswahl nicht ersetzen.
+- Bei einem relativen Start und festem Ende bestimmt der Vorgänger den Start. Die Rückwärtsrechnung aus Dauer und Ende greift nur ohne Startanker.
+- Der früheste Termin des vollständigen Plans bestimmt den abgeleiteten Projektbeginn in Ansicht und Druck. Ein ausgeblendeter Meilenstein verändert die Zählung der Projekttage nicht.

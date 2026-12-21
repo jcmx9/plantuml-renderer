@@ -49,10 +49,10 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.1. Die automatisierte
 | 02 | Originalzeilen nach Kommentaren und Verkettungen, Kategorien, Sprung und Ausblenden | Keine Prüfung aller denkbaren Syntaxfehler |
 | 03 | Anzeigename, Alias, Abschnitt, optionale Notizen, geteilte Zeile, Treffer außerhalb des Fensters und Rückkehr | Keine Messung der Suchzeit bei sehr großen Dateien |
 | 04 | Direkte und transitive Beziehungen, Zyklen, optische und terminliche Pfeile, Fokus in Exporten | Keine automatische Neuplanung |
-| 05 | Seitenketten, Teilprojekte, bestimmende Nachfolger, Schwelle, fehlende oder widersprüchliche Daten | Kalenderdauern und Abstände bleiben bei der Pufferberechnung fest |
+| 05 | Seitenketten, Teilprojekte, bestimmende Nachfolger, Schwelle, feste Endtermine mit Startanker, fehlende oder widersprüchliche Daten | Kalenderdauern und Abstände bleiben bei der Pufferberechnung fest |
 | 06 | Balken, Rauten und Außenbeschriftungen bei vier Zoomstufen in beiden Pfeilstilen, gemeinsame Zeilen und Randspuren | Bei engen Stellen können sich Pfeile eine Spur teilen |
 | 07 | Präsentation aufrufen und beenden, Auswahl wiederherstellen, Dateiwechsel | Kein physischer Beamer oder Betriebssystem-Vollbilddialog |
-| 08 | Ein- und Mehrseitenvorschau, Mindestschrift, Titel und Seitenzahlen, PDF aus Chromium mit vier visuell geprüften Seiten | Kein physischer Drucker, höchstens 80 Seiten in der Vorschau |
+| 08 | Ein- und Mehrseitenvorschau, Projekttage bei ausgeblendeten Meilensteinen, Mindestschrift, Titel und Seitenzahlen, PDF aus Chromium mit vier visuell geprüften Seiten | Kein physischer Drucker, höchstens 80 Seiten in der Vorschau |
 | 09 | Vier Wochen über Zeitumstellung, Quartal über Jahreswechsel, Blättern, Gesamtansicht und manuelle Datumsgrenzen | Keine Prüfung jeder Zeitzone |
 | 10 | Anklickbare Kennzahlen, expliziter und unbekannter Fortschritt, nächste Meilensteine, Puffergruppen | Keine gewichtete Fortschrittsberechnung |
 | 11 | Offline-Demo, Datei, Drop, Momentaufnahme, letzter Zugriff, verspätete Lesevorgänge und blockierter Speicher | Dateizugriffe mit Testdateien und simulierten Handles, keine Systemdialoge |

@@ -1104,9 +1104,8 @@ function resolveItems(items, closedDates = new Set(), closedWeekdays = new Set()
   }
   // Resolve absolute-end tasks that need start computed from duration (Rückwärts).
   for (const it of items) {
-    // Bei fehlendem Startanker darf die Standarddauer keinen Start vortäuschen.
-    if (it.afterTask && (!map[it.afterTask] || map[it.afterTask].parseError)) continue;
-    if (it.type === 'task' && it.end && !it.start && it.duration != null)
+    // Bei Startanker bestimmt nur Phase 1 den Start, auch bei festem Ende und Standarddauer.
+    if (it.type === 'task' && it.end && !it.start && !it.afterTask && it.duration != null)
       it.start = addDaysWithPauses(it.end, -it.duration, it.pauses, it.pauseWeekdays);
   }
 
@@ -1148,7 +1147,7 @@ function resolveItems(items, closedDates = new Set(), closedWeekdays = new Set()
           // in der aktuellen Spec — endOffset bleibt strict calendar.
           it.end = addDays(depRef, it.endOffset || 0);
           // Rückwärts-Start aus Dauer wenn start noch unbekannt — Bar-Länge, item-Pausen relevant.
-          if (!it.start && it.duration != null) {
+          if (!it.start && !it.afterTask && it.duration != null) {
             it.start = addDaysWithPauses(it.end, -it.duration, it.pauses, it.pauseWeekdays);
           }
         }
@@ -1423,10 +1422,8 @@ function computeCriticalPath(rawItems) {
 
   const criticalNodes = new Set();
   for (const n of names) {
-    // Kritisch nur, wenn (a) Slack=0 UND (b) der Knoten Teil mindestens einer
-    // hard FS-Kette ist. Soft-only-verbundene Items sind nicht hardConnected und
-    // damit nie kritisch — ein freistehender Task hat keine echte Plan-Constraint
-    // und ist daher nicht im klassischen Sinn kritisch.
+    // Zur BETA-Markierung zählen auch Startkopplungen. Für einen belastbaren
+    // Puffer in timing ist zusätzlich eine Ende-Start-Kette erforderlich.
     if (!hardConnected.has(n)) continue;
     if (Math.abs(LS[n] - ES[n]) < 0.5) criticalNodes.add(n);
   }
@@ -1874,8 +1871,10 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   const labelW = effectiveLabelW(items);
 
   const genericMode = !!(parsed.projectStart && parsed.projectStart.getFullYear() === 1900);
-  // Effektiver Projektanfang: explizit aus der `.puml` oder implizit aus dem frühesten Task/Milestone.
-  const effectiveProjectStart = parsed.projectStart || inferProjectStart(items);
+  // Abschnitt und Achsenbeginn bleiben beim Ausblenden von Meilensteinen
+  // an den vollständigen Plan gebunden, ebenso wie in der Druckvorschau.
+  const { sections, inferredStart } = parsed.graph ?? projectGraph(items);
+  const effectiveProjectStart = parsed.projectStart || inferredStart;
   const { bands, showDOW } = getBands(ppd, totalDays, genericMode);
   const showKW  = bands.includes('kw') || bands.includes('week');
   const showDay = bands.includes('day');
@@ -1887,20 +1886,13 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   // der Section-Header selbst bleibt sichtbar. Items mit `sameRowAs` werden
   // aus dem vertikalen Layout ausgeschlossen und nach dem Pass als Overlay
   // mit der Y-Position ihres Hosts (= Task auf den sie zeigen) eingefügt.
+  const visible = items.filter(item => item.type !== 'dep' &&
+    (item.type === 'section' || !collapsedSections.has(sections.get(item))));
   let y = hdrH;
-  let curSection = null;
-  let activeCollapsed = false;
-  const rows = items.filter(item => item.type !== 'dep' && !item.sameRowAs).filter(item => {
-    if (item.type === 'section') {
-      activeCollapsed = collapsedSections.has(item.name);
-      return true;
-    }
-    return !activeCollapsed;
-  }).map(item => {
-    if (item.type === 'section') curSection = item.name;
+  const rows = visible.filter(item => !item.sameRowAs).map(item => {
     const h = item.type === 'section' ? SEC_H : item.type === 'subsection' ? SUB_H : ROW_H;
     const barCenterY = y + h / 2;
-    const row = { ...item, y, h, barCenterY, section: curSection };
+    const row = { ...item, y, h, barCenterY, section: sections.get(item) };
     y += h;
     return row;
   });
@@ -1908,29 +1900,18 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   // an `rows` angehängt (am Ende, damit sie nach den normalen Bars gerendert werden).
   const rowByName = Object.create(null);
   for (const r of rows) {
+    if (!isNode(r)) continue;
     if (r.name) rowByName[r.name] = r;
     if (r.label) rowByName[r.label] = r;
   }
-  // Ein eingeklappter Host ist auflösbar. Seine ganze Zeile bleibt ausgeblendet.
-  const hiddenHosts = new Set();
-  if (collapsedSections.size) {
-    for (const it of items) {
-      if (it.sameRowAs || it.type === 'dep' || rowByName[it.name]) continue;
-      hiddenHosts.add(it.name);
-      if (it.label) hiddenHosts.add(it.label);
-    }
-  }
-  for (const item of items) {
-    if (item.type === 'dep' || !item.sameRowAs) continue;
+  for (const item of visible) {
+    if (!item.sameRowAs) continue;
     const host = rowByName[item.sameRowAs];
     if (!host) {
-      if (hiddenHosts.has(item.sameRowAs)) continue;
-      // Unauflösbar (Tippfehler, Zyklus, oder Ziel ist selbst ein sameRowAs-Overlay) —
-      // als eigene Standalone-Zeile ans Ende anhängen statt den Task stillschweigend
-      // verschwinden zu lassen (Warnung dazu kommt aus processInput()).
+      // Bei ausgeblendetem oder ungültigem Ziel eine eigene Zeile anhängen.
       const h = ROW_H;
       const barCenterY = y + h / 2;
-      rows.push({ ...item, y, h, barCenterY, section: curSection });
+      rows.push({ ...item, y, h, barCenterY, section: sections.get(item) });
       y += h;
       continue;
     }
@@ -2566,7 +2547,7 @@ function projectGraph(items) {
     const host = it.sameRowAs && byNameOrLabel.get(it.sameRowAs);
     if (host && !host.sameRowAs) sections.set(it,sections.get(host));
   }
-  return {nodes, sections, prev, next, constraints, byNameOrLabel};
+  return {nodes, sections, prev, next, constraints, byNameOrLabel, inferredStart:inferProjectStart(items)};
 }
 
 function focusKeys(graph,key,mode) {
@@ -2667,7 +2648,10 @@ function refreshOverview() {
 
 function timingText(it) {
   const info = state.cp.timing?.get(it.name);
-  if (!info) return 'Puffer nicht bestimmbar · keine belastbare Ende-Start-Kette';
+  if (!info) {
+    const marker = state.cp.criticalNodes.has(it.name) ? 'Kritisch laut Pfadanalyse (BETA) · ' : '';
+    return marker + 'Puffer nicht bestimmbar · keine belastbare Ende-Start-Kette';
+  }
   const end = it.type === 'task' ? addDays(info.latestEnd,-1) : info.latestEnd;
   const status = info.slack === 0 ? 'Kritisch' : info.slack <= state.slackLimit ? 'Knapp' : 'Flexibel';
   const dates = it.type === 'task' ? 'Spätester Start ' + dateLabel(info.latestStart) +
@@ -3002,7 +2986,7 @@ function render() {
     if (!showMS) items = items.filter(it => it.type !== 'milestone');
     if (showDeps && selected && isNode(selected) && focus !== 'none')
       items = focusEdges(items,state.graph,selected.name,focus);
-    const parsedView = {...state.parsed,rawItems:items};
+    const parsedView = {...state.parsed, rawItems:items, graph:state.graph};
     const cn = showCrit ? state.cp.criticalNodes : new Set();
     const ce = showCrit ? state.cp.criticalEdges : new Set();
     svg = buildSVG(parsedView, state.wStart, viewEnd, state.ppd,
@@ -3712,7 +3696,7 @@ function exportPDF() {
     }
     minFont = Math.min(minFont, size);
   }
-  const origin = state.parsed.projectStart || inferProjectStart(state.parsed.rawItems);
+  const origin = state.parsed.projectStart || state.graph.inferredStart;
   const generic = state.parsed.projectStart?.getFullYear() === 1900 ? origin : null;
   const days = Math.round((width - labelW - noteW) / state.ppd);
   printPlan = {
@@ -3853,7 +3837,9 @@ function updateFileStatus() {
   byId('chk-autoreload').disabled = !live;
   if (!handle) return;
   const status = !live ? 'Momentaufnahme' : byId('chk-autoreload').checked ? 'Auto-Reload aktiv' : 'Auto-Reload aus';
-  byId('file-status').textContent = handle.name + ' · ' + status;
+  const field = byId('file-status'), text = handle.name + ' · ' + status;
+  // Die Live-Region beim regelmäßigen Prüfen nur bei Änderungen aktualisieren.
+  if (field.textContent !== text) field.textContent = text;
 }
 
 function rememberFile(handle) {
@@ -3896,7 +3882,9 @@ async function readFile(seq, handle, file, origin) {
     if (seq !== loadSequence) return false;
     text = await file.text();
   } catch (e) {
-    if (seq === loadSequence && e.name !== 'AbortError') {
+    if (seq !== loadSequence) return false;
+    if (origin === 'folder') byId('file-select').value = '';
+    if (e.name !== 'AbortError') {
       sourceReady = false;
       syncExports(false);
       updateFileStatus();
@@ -3987,7 +3975,8 @@ async function pollCurrentFile() {
   pollSequence = seq;
   try {
     const file = await handle.getFile();
-    if (!stillCurrent() || file.lastModified === lastModified) return;
+    if (!stillCurrent()) return;
+    if (file.lastModified === lastModified) return updateFileStatus();
     const text = await file.text();
     if (!stillCurrent()) return;
     lastModified = file.lastModified;
@@ -4328,6 +4317,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       if (seq !== loadSequence) return;
       // Datei seit dem Auflisten umbenannt/gelöscht — alte Datei bleibt aktiv, Liste neu einlesen.
+      e.target.value = '';
       showWarnings([], `Datei „${name}" nicht gefunden: ${err.message}`);
       await refreshFileList().catch(() => {});
       return;
