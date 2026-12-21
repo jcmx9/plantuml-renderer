@@ -1,6 +1,6 @@
 # PlantUML Gantt Renderer
 
-> Current version: **v26.10.2** (2026-10-26) · German version: [README.md](README.md)
+> Current version: **v26.12.0** (2026-12-21) · German version: [README.md](README.md)
 
 Single-file web application that renders a subset of **PlantUML Gantt syntax** natively in the browser — no PlantUML server, no Java, no backend. Live-reload while editing the `.puml` source, critical-path highlighting, collapsible sections, reproducible export, A4 print.
 
@@ -29,8 +29,8 @@ plantuml-renderer.html   ← the only file
 - **Implicit project start:** if `Project starts` is missing in the `.puml`, the renderer derives the anchor from the earliest task/milestone → the `T+N` scale still works.
 
 ### Controls
-- **Date filter** (from / to) as a manual override; "Auto" resets to autoWindow + scales to the browser width (sticky; re-fits on panel collapse, splitter drag, window resize).
-- **Zoom** via buttons (+/−) or Ctrl + mouse wheel (cursor-anchored).
+- **Date filters** (from / to) become available after loading a diagram. The manual window can span up to 3,650 days. Invalid entries revert to the previous dates. “Auto” shows the whole project and keeps it fitted when resizing.
+- **Zoom** via buttons (+/−) or Ctrl + mouse wheel (cursor-anchored). Reloading the same file preserves the selected zoom and collapsed sections.
 - **Tooltips** on bars/milestones/notes (XSS-safe via DOM API). For tasks: start, end, duration (days/weeks), completion (`is N% completed > 0`), direct predecessors and successors (with display labels from `[Display] as [alias]`). For milestones: date + predecessors/successors. The note text shows up in the hover tooltip even when the "Show notes" toggle is off.
 - **Interactive highlighting:** hovering a bar/milestone highlights all incoming and outgoing dependency arrows (amber); hovering an arrow highlights the line (teal). A click freezes the selection (**pin mode**) — the tooltip is then suppressed; a second click or `ESC` releases the pin.
 - **Keyboard:** section headers and bars/milestones are reachable via `Tab` — `Enter`/`Space` toggles a section, focusing a bar/milestone shows the same tooltip as hover. Dependency arrows remain mouse-only.

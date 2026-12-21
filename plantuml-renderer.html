@@ -161,7 +161,7 @@ hr { border: none; border-top: 1px solid #eef1f4; }
 
   <div id="panel-left" style="width:290px">
     <h2>PlantUML Gantt Renderer</h2>
-    <div style="font-size:10px;color:#aaa;margin-top:-6px;margin-bottom:4px">v26.10.2</div>
+    <div style="font-size:10px;color:#aaa;margin-top:-6px;margin-bottom:4px">v26.12.0</div>
 
     <div class="section-label io-ctrl">Datei</div>
     <button class="btn btn-secondary io-ctrl" id="btn-pick-dir">Ordner wählen …</button>
@@ -193,8 +193,8 @@ hr { border: none; border-top: 1px solid #eef1f4; }
 
     <hr>
     <div class="section-label">Zeitfenster</div>
-    <div class="ctrl-row"><span>Von</span><input type="date" id="date-from"></div>
-    <div class="ctrl-row"><span>Bis</span><input type="date" id="date-to"></div>
+    <div class="ctrl-row"><span>Von</span><input type="date" id="date-from" disabled></div>
+    <div class="ctrl-row"><span>Bis</span><input type="date" id="date-to" disabled></div>
 
     <div class="section-label">Ansicht</div>
     <div class="zoom-row">
@@ -2285,8 +2285,11 @@ function fitToPage() {
 }
 
 function setDateInputs(s, e) {
-  document.getElementById('date-from').value = dateToISO(s);
-  document.getElementById('date-to').value   = dateToISO(e);
+  for (const [id, date] of [['date-from', s], ['date-to', e]]) {
+    const input = document.getElementById(id);
+    input.disabled = !date;
+    input.value = date ? dateToISO(date) : '';
+  }
 }
 
 function render() {
@@ -2472,6 +2475,7 @@ function processInput(text) {
     showWarnings([], null);
     renderSourcePreview('', []);
     state.parsed = null;
+    setDateInputs(null, null);
     state.rawText = null;  // sonst exportiert „Export HTML" noch das alte Diagramm
     state.cp = { criticalNodes: new Set(), criticalEdges: new Set(), cycleDetected: false };
     return;
@@ -2620,23 +2624,24 @@ function processInput(text) {
   state.parsed = nextParsed;
   state.rawText = text;
   state.cp = nextCp;
-  // Datumsfenster nur im 'auto'-Modus überschreiben — manueller Zoom/Datums-Pick bleibt erhalten.
+  // Reloads behalten den Handle. Auch gleichnamige Dateien aus verschiedenen
+  // Ordnern lassen sich so ohne localStorage auseinanderhalten.
+  const fileChanged = currentFileHandle !== restoredFor;
+  if (fileChanged) {
+    restoredFor = currentFileHandle;
+    state.windowMode = 'auto';
+    state.collapsedSections = new Set();
+  }
   if (state.windowMode === 'auto') {
     state.wStart = nextStart;
     state.wEnd = nextEnd;
-    state.ppd = state.fitMode ? state.ppd : nextPpd;
+    // Zeitfenster und Zoom sind unabhängig. applyFit berechnet den Fit separat.
+    if (fileChanged || !state.ppd) state.ppd = nextPpd;
   }
+  if (fileChanged) restoreFileState(prefsFileName());
   showWarnings(warnings, null);
   renderSourcePreview(text, warnings);
   setDateInputs(state.wStart, state.wEnd);
-  // File-spezifische Prefs (collapsed Sections, ggf. ppd/Window) nur beim Wechsel auf eine
-  // andere Datei anwenden — bei Auto-Reloads derselben Datei bleibt die aktuelle Ansicht.
-  const prefsName = prefsFileName();
-  if (prefsName !== restoredFor) {
-    restoredFor = prefsName;
-    state.collapsedSections = new Set();
-    restoreFileState(prefsName);
-  }
   // render() / applyFit() sind in sich abgesichert — Render-Fehler lassen das alte SVG stehen.
   if (state.fitMode) applyFit();
   else render();
@@ -2956,7 +2961,9 @@ function lsSet(key, val) {
 // Datei, für die zuletzt Per-Datei-Prefs angewendet wurden (siehe processInput).
 let restoredFor;
 function prefsFileName() {
-  return lsGet('gantt-lastFile');
+  // Während des Ladens zeigt currentFileHandle schon auf die nächste Datei.
+  // Ein ausstehendes Speichern nach Strg+Rad gehört noch zur sichtbaren Ansicht.
+  return restoredFor?.name ?? null;
 }
 
 // Persistenz für UI-Einstellungen. Verzeichnis-Handle ist bereits in IndexedDB,
@@ -3079,8 +3086,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     lsSet('gantt-lastFile', name);
     currentFileHandle = handle;
-    // Neue Datei → auto-Modus, sonst würde das alte manuelle Fenster auf das neue Projekt angewandt.
-    state.windowMode = 'auto';
     await loadCurrentFile();
   });
 
@@ -3149,32 +3154,39 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleSection(sec.getAttribute('data-section-name'));
   });
 
-  // Chrome feuert `change` schon während der Jahreseingabe (0002, 0020, 0202 …) — solche
-  // Zwischenstände still ignorieren, statt ein Fenster über Jahrtausende zu rendern.
-  const plausibleWindow = (from, to) =>
-    from.getFullYear() >= 1900 && to.getFullYear() >= 1900 && Math.abs(daysBetween(from, to)) <= MAX_SPAN_DAYS;
-  document.getElementById('date-from').addEventListener('change', e => {
-    if (!e.target.value) return;
-    const d = parseDate(e.target.value);
-    if (!plausibleWindow(d, state.wEnd)) return;
-    if (state.wEnd && d >= state.wEnd) {
-      showWarnings([], 'Ungültiges Zeitfenster: "Von" muss vor "Bis" liegen.');
-      setDateInputs(state.wStart, state.wEnd);
+  function updateWindow(input) {
+    if (!state.parsed || !state.wStart || !state.wEnd) return;
+    const date = input.value ? parseDate(input.value) : null;
+    // Chrome meldet beim Tippen auch Zwischenstände wie 0002, 0020, 0202.
+    // In diesem Fall erst beim Verlassen des Felds den alten Wert wiederherstellen.
+    if (!date || date.getFullYear() < 1900) {
+      if (document.activeElement !== input) setDateInputs(state.wStart, state.wEnd);
       return;
     }
-    state.wStart = d; state.windowMode = 'manual'; state.fitMode = false; savePrefs(); render();
-  });
-  document.getElementById('date-to').addEventListener('change', e => {
-    if (!e.target.value) return;
-    const d = parseDate(e.target.value);
-    if (!plausibleWindow(state.wStart, d)) return;
-    if (state.wStart && d <= state.wStart) {
-      showWarnings([], 'Ungültiges Zeitfenster: "Bis" muss nach "Von" liegen.');
+    const from = input.id === 'date-from' ? date : state.wStart;
+    const to = input.id === 'date-to' ? date : state.wEnd;
+    const days = daysBetween(from, to);
+    if (days <= 0 || days > MAX_SPAN_DAYS) {
       setDateInputs(state.wStart, state.wEnd);
+      showWarnings([], days <= 0
+        ? 'Ungültiges Zeitfenster: "Von" muss vor "Bis" liegen.'
+        : `Das manuelle Zeitfenster darf höchstens ${MAX_SPAN_DAYS} Tage umfassen.`);
       return;
     }
-    state.wEnd = d; state.windowMode = 'manual'; state.fitMode = false; savePrefs(); render();
-  });
+    state.wStart = from;
+    state.wEnd = to;
+    state.windowMode = 'manual';
+    state.fitMode = false;
+    savePrefs();
+    render();
+  }
+  for (const id of ['date-from', 'date-to']) {
+    const input = document.getElementById(id);
+    input.addEventListener('change', () => updateWindow(input));
+    input.addEventListener('blur', () => {
+      if (state.parsed) setDateInputs(state.wStart, state.wEnd);
+    });
+  }
 
   document.getElementById('btn-zoom-in').addEventListener('click', () => {
     if (!state.ppd) return;

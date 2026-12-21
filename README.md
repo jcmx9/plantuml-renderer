@@ -1,6 +1,6 @@
 # PlantUML Gantt Renderer
 
-> Aktuelle Version: **v26.10.2** (2026-10-26) · English version: [README.en.md](README.en.md)
+> Aktuelle Version: **v26.12.0** (2026-12-21) · English version: [README.en.md](README.en.md)
 
 Single-File-Webanwendung, die eine Teilmenge der **PlantUML-Gantt-Syntax** im Browser nativ rendert — ohne PlantUML-Server, ohne Java, ohne Backend. Live-Reload beim Editieren der `.puml`-Datei, kritischer-Pfad-Highlighting, klappbare Sections, reproduzierbarer Export, A4-Druck.
 
@@ -32,8 +32,8 @@ plantuml-renderer.html   ← die einzige Datei
 
 ### Bedienung
 
-- **Datums-Filter** (Von / Bis) als manuelle Override; "Auto" resettet auf autoWindow + skaliert auf Browser-Breite (sticky, neu fitten bei Panel-Collapse, Splitter-Drag, Window-Resize).
-- **Zoom** per Buttons (+/−) oder Strg+Mausrad (Cursor-fokussiert).
+- **Datumsfilter** (Von / Bis) sind nach dem Laden eines Diagramms verfügbar. Das manuelle Zeitfenster darf höchstens 3.650 Tage umfassen. Bei ungültiger Eingabe bleiben die bisherigen Werte erhalten. „Auto“ zeigt das ganze Projekt und passt die Ansicht bei Größenänderungen wieder an.
+- **Zoom** per Buttons (+/−) oder Strg+Mausrad (am Cursor). Beim Neuladen derselben Datei bleiben der gewählte Zoom und eingeklappte Abschnitte erhalten.
 - **Tooltips** auf Bars/Milestones/Notes (XSS-sicher via DOM-API). Bei Tasks: Start, Ende, Dauer (Tage/Wochen), Fortschritt (`is N% completed > 0`), direkte Vorgänger und Nachfolger (mit Anzeige-Labels aus `[Display] as [alias]`). Bei Milestones: Datum + Vorgänger/Nachfolger. Notiz-Text erscheint auch dann im Hover-Tooltip, wenn der „Notizen anzeigen"-Toggle aus ist.
 - **Interaktives Hervorheben:** Hover über eine Bar/Milestone hebt alle ein- und abgehenden Abhängigkeitspfeile hervor (Amber); Hover über einen Pfeil hebt die Linie hervor (Türkis). Ein Klick friert die Auswahl ein (**Pin-Modus**) — der Tooltip ist dann unterdrückt; ein zweiter Klick oder `ESC` löst den Pin wieder.
 - **Tastatur:** Section-Header und Bars/Milestones sind per `Tab` erreichbar — `Enter`/`Leertaste` klappt eine Section ein/aus, Fokus auf eine Bar/Milestone zeigt denselben Tooltip wie Hover. Abhängigkeitspfeile bleiben maus-only.
