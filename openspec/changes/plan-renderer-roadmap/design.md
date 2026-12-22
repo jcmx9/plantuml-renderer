@@ -4,6 +4,9 @@ Die App bleibt eine lokale HTML-Datei. Der externe Editor schreibt die Quelle. D
 
 ## Decisions
 
+- Die Zeitnavigation verwendet die gezoomte Fensterbreite als Schrittweite. Der Zeitraum wird in Tagen angezeigt. Eine Schaltfläche **Gesamt** übernimmt die automatische Anpassung.
+- **HTML mit Bedienung** steht in der Hauptansicht und in jeder interaktiven Kopie zur Verfügung. Beim erneuten Export werden Quelle und Ansicht aktualisiert. **HTML · nur Grafik** enthält ausschließlich die sichtbare Grafik.
+
 - Originalzeilen bleiben bei der Vorverarbeitung erhalten. Warnungen und Navigation nutzen dieselbe Herkunft.
 - Der bestehende CPM liefert die Analyse pro Komponente. Die Ansicht zeigt die Berechnungsgrenzen und belässt das BETA-Badge. Die interaktive Auswahl ist vorübergehend.
 - Der interaktive Export startet mit einer sauberen Oberfläche und der gewählten Quelle. Bereinigte Dateien übernehmen nur sichtbare Grafik. Dieser Unterschied ist vor dem Download sichtbar.

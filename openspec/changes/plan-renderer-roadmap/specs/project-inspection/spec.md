@@ -15,6 +15,10 @@ Der Renderer MUST ursprüngliche Zeilen anzeigen und Exporte auf den gewählten 
 - **WHEN** eine interaktive Kopie separat geöffnet wird
 - **THEN** enthält sie die gewählte Quelle mit der exportierten Ansicht und benötigt keinen Zugriff auf die Arbeitsdateien
 
+#### Scenario: Erneute Weitergabe
+- **WHEN** der Benutzer in einer Kopie die Ansicht anpasst und erneut HTML mit Bedienung wählt
+- **THEN** bleiben Quelle, aktuelle Einstellungen und Bedienung erhalten und die reine Grafik ist separat gekennzeichnet
+
 #### Scenario: Fehlgeschlagene Verarbeitung
 - **WHEN** nach einem Fehler noch die vorige Grafik sichtbar ist
 - **THEN** bleibt die Ausgabe gesperrt, bis Grafik und Quelle wieder übereinstimmen
@@ -39,8 +43,8 @@ Der Renderer MUST den Plan lokal öffnen, durchsuchen und die zeitlichen Auswirk
 - **THEN** fließt ein fehlender Fortschritt nicht als null Prozent in die Auswertung ein und ein unbekannter Puffer bleibt ohne Zahlenwert
 
 #### Scenario: Zeitfenster
-- **WHEN** der Benutzer um ein Kalenderquartal blättert
-- **THEN** folgt das Zeitfenster auch über einen Jahreswechsel den Quartalsgrenzen
+- **WHEN** der Benutzer nach dem Zoomen oder Scrollen blättert
+- **THEN** bleibt die Anzahl Tage je Schritt über Monats-, Quartals- und Jahresgrenzen gleich
 
 #### Scenario: Einzeldatei und Dateiwechsel
 - **WHEN** eine Datei geöffnet oder abgelegt wird

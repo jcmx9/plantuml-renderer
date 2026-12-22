@@ -27,7 +27,7 @@ This single file renders [PlantUML Gantt plans](https://plantuml.com/de/gantt-di
 ### Search and navigation
 
 - **Ctrl+F** or **⌘F** searches display names, aliases, sections and optionally notes. Enter or ↓ advances, Shift+Enter or ↑ goes back. Search opens collapsed sections and reaches matches outside the current date range. **Esc** restores the previous view.
-- **Von** is the first visible day and **Bis** is the exclusive upper bound. Manual ranges can span up to 3,650 days. **Heute** centres today. **4 Wochen** starts today and **Quartal** shows the current calendar quarter. The arrows move one window at a time. **Gesamt** and **Auto** fit the project to the available width.
+- **Von** is the first day and **Bis** is the exclusive upper bound. You can set a range of up to 3,650 days. The day count below the zoom buttons shows how far each arrow moves. **Heute** centres the current day. **Gesamt** fits the entire project to the window.
 - Zoom with **+ / −** or **Ctrl+wheel**. **100%** equals 14 pixels per day. Reloading the same file preserves zoom and collapsed sections.
 - **Tab** visits sections, tasks, milestones and links. Enter or Space toggles a section or selects a task. Click to pin a highlight and click again or press Esc to release it.
 - **Präsentieren** increases font size and hides the sidebar and diagnostics. It enters full screen when available. Choose **Präsentation beenden** or press Esc to restore the previous view.
@@ -43,10 +43,10 @@ This single file renders [PlantUML Gantt plans](https://plantuml.com/de/gantt-di
 
 | Output | Included information |
 |---|---|
-| **Clean HTML or SVG** | The entire current chart, including visible names, note previews and highlights. Source text, link destinations, file lists, hidden notes and tooltip metadata are omitted. Visible content remains readable. |
+| **HTML mit Bedienung** | Search, zoom, controls and interactive re-export remain available in the copy. It includes the **full source** with comments, links and hidden notes. The file list and folder access stay local. |
+| **HTML · nur Grafik** or **SVG** | The entire current chart, including visible names, note previews and highlights. Source text, link destinations, file lists, hidden notes and tooltip metadata are omitted. Visible content remains readable. |
 | **PNG** | The same graphic at up to four times the original resolution. Very large plans are scaled down to fit image limits. |
 | **Druckvorschau · A4 / PDF** | Landscape on one page or automatically split. Choose a minimum font size, title, date range and page numbers. Every page repeats the time axis and row labels. Up to 80 pages are supported. |
-| **Interaktives HTML** | Includes the **full source**, including comments, links, collapsed sections and hidden notes. The current view stays interactive. Other files and folder names are excluded. |
 
 Check visible labels and notes before sharing. For PDF output select **Save as PDF** in the print dialog.
 
@@ -360,6 +360,8 @@ This "renderer = view, Git = manager" split keeps the renderer lean and uses est
 ---
 
 ## Example file
+
+[Lichterfest am See](examples/lichterfest.puml) shows a festival project with 12 tasks and 4 milestones. Open the plan and choose **HTML mit Bedienung** to share an interactive copy.
 
 The repository ships [`example.puml`](example.puml) — a complete sprint example with parallel streams that exercises virtually every supported syntax form: section + subsection, alias form, absolute and relative task constraints, multiple milestone variants, `then` form, `->` arrows, `is N% completed` / `is colored in #hex/textColor` modifiers, code and block comments, and a multi-line `note bottom` note.
 

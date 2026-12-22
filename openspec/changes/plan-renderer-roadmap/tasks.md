@@ -20,6 +20,7 @@ Deutsche UI, keine externen Laufzeitabhängigkeiten, kein Schreibzugriff auf Pro
 
 ### Task 2: Export und Druck
 - [x] 01 Ausgabe aus bereinigten DOM-Kopien aufbauen. Datenreste und interaktiven Rundlauf prüfen.
+- [x] 01 Erneut exportierte Kopie mit Suche, Zoom und Schaltern öffnen. HTML mit Bedienung und reine Grafik deutlich unterscheiden.
 - [x] 08 Seitenaufteilung und Vorschau für A4 prüfen, Kopf und linke Spalte wiederholen.
 
 ### Task 3: Darstellung
@@ -30,6 +31,7 @@ Deutsche UI, keine externen Laufzeitabhängigkeiten, kein Schreibzugriff auf Pro
 - [x] 02/03 Diagnose mit Suche und Rückkehr verbinden.
 - [x] 04/05/10 Ketten, Puffer, Schwelle und filterbare Kennzahlen umsetzen.
 - [x] 07/09/12 Präsentation, Zeitwahl und Layoutprofile in Browser und Export prüfen.
+- [x] 09 Mehrfache Gesamtansicht und feste Zeiträume entfernen. Einheitliche Schrittweite für Heute und Blättern nach Zoom und Scrollen prüfen.
 - [x] 11 Datei, Drop und Offline-Demo einschließlich Ladezustand prüfen.
 
 ### Task 5: Integration

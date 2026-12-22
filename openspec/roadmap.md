@@ -1,6 +1,6 @@
 # Produkt-Roadmap für den PlantUML Gantt Renderer
 
-Stand 21. Dezember 2026 · Version 26.12.1 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
+Stand 22. Dezember 2026 · Version 26.12.1 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
 
 Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quelle stimmen. Dann lassen sich Termine finden und beurteilen. Für die Weitergabe müssen Darstellung und Inhalt überprüfbar sein. Die Nummern entsprechen den Produktvorschlägen. Die Spalte Aufwand vergleicht den Umfang der Änderungen untereinander.
 
@@ -18,7 +18,7 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 |---|---|---|---|
 | 11 | Einzeldatei, Drag & Drop, Beispiel und letzter Zugriff | Die Oberfläche zeigt, ob die Datei überwacht wird. Die Demo funktioniert offline. | Klein |
 | 03 | Aufgaben, Alias, Meilenstein, Abschnitt und optional Notizen suchen | Treffer außerhalb des Fensters oder in eingeklappten Abschnitten sind erreichbar. Escape stellt die vorherige Ansicht wieder her. | Mittel |
-| 09 | Heute, vier Wochen, Quartal, Gesamt und Blättern | Tagesgrenzen bleiben über Zeitumstellungen und Jahreswechsel korrekt. | Klein |
+| 09 | Heute, Blättern, Zoom und Gesamt | Eine einheitliche Schrittweite in Tagen gilt auch über Zeitumstellungen und Jahreswechsel. | Klein |
 | 07 | Präsentation auf Knopfdruck | Große Schrift, reduzierte Steuerung, Vollbild falls möglich und Rückkehr zur vorherigen Ansicht. | Klein |
 | T2 | Per Tastatur durch den Plan gehen | Jedes interaktive Ziel ist einmal erreichbar. Nach Neuzeichnen bleibt der Fokus auf dem passenden Element. | Mittel |
 
@@ -45,7 +45,7 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.1. Die automatisierte
 
 | ID | Geprüft | Grenze der Prüfung |
 |---|---|---|
-| 01 | Bereinigtes SVG und HTML ohne versteckte Testinhalte, PNG dekodiert, interaktive Kopie erneut geöffnet | Kein Test mit fremden SVG-Editoren |
+| 01 | Bereinigtes SVG und HTML ohne versteckte Testinhalte, PNG dekodiert, zwei interaktive Exporte in Folge mit verändertem Zoom und Notizen geöffnet | Kein Test mit fremden SVG-Editoren |
 | 02 | Originalzeilen nach Kommentaren und Verkettungen, Kategorien, Sprung und Ausblenden | Keine Prüfung aller denkbaren Syntaxfehler |
 | 03 | Anzeigename, Alias, Abschnitt, optionale Notizen, geteilte Zeile, Treffer außerhalb des Fensters und Rückkehr | Keine Messung der Suchzeit bei sehr großen Dateien |
 | 04 | Direkte und transitive Beziehungen, Zyklen, optische und terminliche Pfeile, Fokus in Exporten | Keine automatische Neuplanung |
@@ -53,7 +53,7 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.1. Die automatisierte
 | 06 | Balken, Rauten und Außenbeschriftungen bei vier Zoomstufen in beiden Pfeilstilen, gemeinsame Zeilen und Randspuren | Bei engen Stellen können sich Pfeile eine Spur teilen |
 | 07 | Präsentation aufrufen und beenden, Auswahl wiederherstellen, Dateiwechsel | Kein physischer Beamer oder Betriebssystem-Vollbilddialog |
 | 08 | Ein- und Mehrseitenvorschau, Projekttage bei ausgeblendeten Meilensteinen, Mindestschrift, Titel und Seitenzahlen, PDF aus Chromium mit vier visuell geprüften Seiten | Kein physischer Drucker, höchstens 80 Seiten in der Vorschau |
-| 09 | Vier Wochen über Zeitumstellung, Quartal über Jahreswechsel, Blättern, Gesamtansicht und manuelle Datumsgrenzen | Keine Prüfung jeder Zeitzone |
+| 09 | Heute über Zeitumstellung, Fenster über Jahreswechsel, Blättern nach Zoom und Scrollen, Gesamtansicht und manuelle Datumsgrenzen | Keine Prüfung jeder Zeitzone |
 | 10 | Anklickbare Kennzahlen, expliziter und unbekannter Fortschritt, nächste Meilensteine, Puffergruppen | Keine gewichtete Fortschrittsberechnung |
 | 11 | Offline-Demo, Datei, Drop, Momentaufnahme, letzter Zugriff, verspätete Lesevorgänge und blockierter Speicher | Dateizugriffe mit Testdateien und simulierten Handles, keine Systemdialoge |
 | 12 | Fünf Layouts, explizite Balkenfarben und Übernahme in interaktive Kopie | Keine vollständige Prüfung aller Farbkombinationen |

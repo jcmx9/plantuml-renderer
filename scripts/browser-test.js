@@ -135,12 +135,27 @@ async function browserChecks(demo) {
     const heading = main().querySelector('[data-section-name].selected text');
     check('Gefundener Abschnitt ist sichtbar unterstrichen',heading && getComputedStyle(heading).textDecorationLine === 'underline');
     click('clear-search');
-    click('range-four');
-    check('Vier Wochen', daysBetween(state.wStart, state.wEnd) === 28);
+    check('Ein Gesamt-Knopf ohne feste Zeiträume',!id('range-all') && !id('range-four') && !id('range-quarter') &&
+      id('btn-fit-page').textContent.trim()==='Gesamt');
+    click('btn-zoom-100');
+    const wholeSpan = daysBetween(state.wStart,state.wEnd);
+    click('range-today');
+    const zoomedSpan = daysBetween(state.wStart,state.wEnd);
+    check('Heute zentriert im gezoomten Zeitraum', zoomedSpan < wholeSpan && zoomedSpan > 0 &&
+      daysBetween(state.wStart,todayDate()) === Math.floor(zoomedSpan/2));
+    check('Zeitraum in Tagen unter den Zoomknöpfen',id('zoom-label').textContent.includes(zoomedSpan+' Tage'));
+    const oldStart = +state.wStart;
     const oldEnd = +state.wEnd;
     click('range-next');
-    check('Blättern', +state.wStart === oldEnd);
-    click('range-all');
+    check('Blättern in gleich großen Fenstern', +state.wStart === oldEnd && daysBetween(state.wStart,state.wEnd)===zoomedSpan);
+    click('range-prev');
+    check('Zurück zum vorherigen Fenster',+state.wStart===oldStart && +state.wEnd===oldEnd);
+    click('btn-zoom-in');
+    wrap.scrollLeft = state.ppd*3;
+    const firstScrolledDay = dateToISO(addDays(state.wStart,Math.floor(wrap.scrollLeft/state.ppd)));
+    click('range-prev');
+    check('Blättern berücksichtigt die horizontale Scrollposition',dateToISO(state.wEnd)===firstScrolledDay);
+    click('btn-fit-page');
     check('Gesamt', state.fitMode && state.windowMode === 'auto');
     const before = state.ppd;
     click('present');
@@ -243,6 +258,36 @@ async function browserChecks(demo) {
       && inside.getElementById('layout').value === 'compact' && inside.getElementById('slack-limit').value === '6');
     check('Auswahl und Ketten im interaktiven HTML',inside.querySelector('[data-key="aliasPrivat"].selected')
       && inside.getElementById('focus-mode').value === 'both');
+    const activeExport = inside.getElementById('btn-export-html');
+    check('HTML mit Bedienung ist in App und Kopie die erste, eindeutig beschriftete HTML-Ausgabe',
+      [document,inside].every(doc => doc.querySelector('#share [data-export]')?.id === 'btn-export-html' &&
+        doc.getElementById('btn-export-html').textContent.includes('Bedienung') &&
+        doc.getElementById('btn-export-clean-html').textContent.includes('nur Grafik')) &&
+      activeExport.getClientRects().length > 0);
+    inside.getElementById('btn-zoom-100').click();
+    inside.getElementById('chk-notes').click();
+    let another;
+    reader.contentWindow.dl = blob => { another = blob; };
+    activeExport.click();
+    check('HTML mit Bedienung lässt sich auch aus einer interaktiven Kopie exportieren',!!another);
+    if (another) {
+      const again = document.createElement('iframe');
+      const ready = new Promise(resolve => { again.onload = resolve; });
+      again.srcdoc = await another.text();
+      document.body.append(again);
+      await ready;
+      const doc = again.contentDocument;
+      check('Zweite Kopie bewahrt den geänderten Zoom, die Notizen und die Originalquelle',
+        again.contentWindow.eval('state.ppd === 14 && !currentFileHandle && !dirHandle') &&
+        again.contentWindow.eval('state.rawText') === privatePlan && doc.getElementById('chk-notes').checked &&
+        !/AndererPlan|GeheimerOrdner/.test(again.srcdoc));
+      const beforeZoom = again.contentWindow.eval('state.ppd');
+      doc.getElementById('btn-zoom-in').click();
+      check('Bedienung der erneut geöffneten Kopie funktioniert',again.contentWindow.eval('state.ppd') > beforeZoom &&
+        doc.getElementById('search').getClientRects().length && doc.getElementById('btn-export-html').getClientRects().length &&
+        !doc.getElementById('btn-open').getClientRects().length);
+      again.remove();
+    }
     reader.remove();
     click('chk-notes');
     const clean = await asText('btn-export-svg');

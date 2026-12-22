@@ -27,7 +27,7 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 ### Suchen und navigieren
 
 - **Strg+F** oder **⌘F** sucht nach Anzeigenamen, Aliasen, Abschnitten und optional in Notizen. Eingabe oder ↓ springt vor, Umschalt+Eingabe oder ↑ zurück. Die Suche öffnet eingeklappte Abschnitte und erreicht Ziele außerhalb des aktuellen Zeitfensters. **Esc** stellt die vorige Ansicht wieder her.
-- **Von** ist der erste sichtbare Tag, **Bis** die obere, exklusive Grenze. Das manuelle Fenster umfasst höchstens 3.650 Tage. **Heute** zentriert den aktuellen Tag. **4 Wochen** beginnt heute, **Quartal** zeigt das aktuelle Kalenderquartal. Die Pfeile blättern um ein Fenster weiter. **Gesamt** und **Auto** passen den Plan an die verfügbare Breite an.
+- **Von** ist der erste Tag, **Bis** die exklusive obere Grenze. Du kannst bis zu 3.650 Tage einstellen. Die Tageszahl unter den Zoomknöpfen zeigt die Schrittweite. Mit den Pfeilen blätterst du um diesen Zeitraum. **Heute** zentriert den aktuellen Tag. **Gesamt** passt das ganze Projekt an die Fensterbreite an.
 - Mit **+ / −** oder **Strg+Mausrad** zoomst du. **100 %** entspricht 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
 - **Tab** erreicht Abschnitte, Aufgaben, Meilensteine und Links. Eingabe oder Leertaste klappt einen Abschnitt um oder wählt eine Aufgabe aus. Ein Klick fixiert die Hervorhebung, ein zweiter Klick oder Esc hebt sie auf.
 - **Präsentieren** vergrößert die Schrift und blendet Seitenleiste und Diagnose aus. Bei verfügbarer Freigabe läuft die Präsentation im Vollbild. **Präsentation beenden** oder Esc stellt die vorige Ansicht wieder her.
@@ -43,10 +43,10 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 
 | Ausgabe | Enthaltene Informationen |
 |---|---|
-| **Bereinigtes HTML oder SVG** | Die gesamte Grafik der aktuellen Ansicht mit sichtbaren Namen, Notizvorschauen und Hervorhebungen. Quelltext, Linkziele, Dateiliste, ausgeblendete Notizen und Tooltip-Metadaten entfallen. Sichtbare Inhalte bleiben lesbar. |
+| **HTML mit Bedienung** | Suche, Zoom, Schalter und erneuter interaktiver Export bleiben in der Kopie verfügbar. Sie enthält die **vollständige Quelle** mit Kommentaren, Links und ausgeblendeten Notizen. Dateiliste und Ordnerzugriff bleiben lokal. |
+| **HTML · nur Grafik** oder **SVG** | Die gesamte Grafik der aktuellen Ansicht mit sichtbaren Namen, Notizvorschauen und Hervorhebungen. Quelltext, Linkziele, Dateiliste, ausgeblendete Notizen und Tooltip-Metadaten entfallen. Sichtbare Inhalte bleiben lesbar. |
 | **PNG** | Dieselbe Grafik als Bild, bis zu vierfach aufgelöst. Große Pläne werden auf ein für die Bildausgabe geeignetes Maß verkleinert. |
 | **Druckvorschau · A4 / PDF** | Querformat auf einer Seite oder automatisch aufgeteilt. Wähle Mindestschrift, Titel, Zeitraum und Seitenzahlen. Jede Seite wiederholt Zeitachse und Zeilennamen. Bis zu 80 Seiten sind möglich. |
-| **Interaktives HTML** | Enthält die **vollständige Quelle**, auch Kommentare, Links, eingeklappte Abschnitte und unsichtbare Notizen. Die aktuelle Ansicht bleibt bedienbar. Andere Dateien und Ordnernamen werden nicht übernommen. |
 
 Prüfe vor der Weitergabe, ob die sichtbaren Beschriftungen und Notizen für die Empfänger bestimmt sind. Für den PDF-Export im Druckdialog **Als PDF speichern** wählen.
 
@@ -360,6 +360,8 @@ Diese Trennung "Renderer = View, Git = Verwalter" hält den Renderer schlank und
 ---
 
 ## Beispiel-Datei
+
+[Lichterfest am See](examples/lichterfest.puml) zeigt die Vorbereitung eines Festivals mit 12 Aufgaben und 4 Meilensteinen. Öffne den Plan und wähle **HTML mit Bedienung**, um eine interaktive Kopie weiterzugeben.
 
 Im Repo liegt [`example.puml`](example.puml) — ein vollständiges Sprint-Beispiel mit parallelen Streams, das praktisch jede unterstützte Syntax-Form einmal zeigt: Section + Subsection, Alias-Form, absolute und relative Task-Constraints, mehrere Milestone-Varianten, `then`-Form, `->`-Pfeile, `is N% completed` / `is colored in #hex/textColor`-Modifier, Code- und Block-Kommentare sowie eine mehrzeilige `note bottom`-Notiz.
 

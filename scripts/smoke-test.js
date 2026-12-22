@@ -410,10 +410,12 @@ check('Zyklen, auch ohne auflösbare Termine, liefern keine scheinbaren Puffer',
   && analyze("[A] starts at [B]'s end\n[B] starts at [A]'s end").timing?.size === 0);
 
 console.log('\nNavigation und Analyse:');
-const nextQuarter = sandbox.periodWindow('quarter', parseDate('2026-12-29'), 1);
-check('Quartal über Jahreswechsel', dateToISO(nextQuarter.start) === '2027-01-01' && dateToISO(nextQuarter.end) === '2027-04-01');
-const monthView = sandbox.periodWindow('four', parseDate('2026-03-15'));
-check('Vier Wochen über Zeitumstellung', dateToISO(monthView.end) === '2026-04-12');
+const nextWindow = sandbox.periodWindow(parseDate('2026-12-29'), 7, 1);
+check('Gleiche Fensterbreite über Jahreswechsel', dateToISO(nextWindow.start) === '2027-01-05' && dateToISO(nextWindow.end) === '2027-01-12');
+const monthView = sandbox.periodWindow(parseDate('2026-03-29'),28,0);
+check('Heute zentriert über Zeitumstellung',dateToISO(monthView.start)==='2026-03-15' && dateToISO(monthView.end)==='2026-04-12');
+const backward = sandbox.periodWindow(parseDate('2027-01-01'),90,-1);
+check('Keine Sonderregel für einen Quartalsanfang',dateToISO(backward.start)==='2026-10-03' && dateToISO(backward.end)==='2027-01-01');
 const sample = [
   { type:'task', name:'a', label:'Start', pct:1, end:parseDate('2026-01-03') },
   { type:'task', name:'b', afterTask:'a', end:parseDate('2026-01-04') },
@@ -692,6 +694,7 @@ check('Kürzung trennt kein Zeichen aus einem UTF-16-Paar',
 console.log('\nRepo-Dateien (Regression):');
 const fixtures = [
   { file: 'example.puml', expectWarnings: 0, expectUnresolved: 0 },
+  { file: 'examples/lichterfest.puml', expectWarnings: 0, expectUnresolved: 0 },
   // Lokale Zusatzdatei (nicht getrackt) — wird übersprungen, wenn nicht vorhanden.
   { file: 'test-outer-labels.puml', optional: true, expectWarnings: 0, expectUnresolved: 0 },
 ];
