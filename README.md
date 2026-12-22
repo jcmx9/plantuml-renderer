@@ -44,7 +44,7 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 | Ausgabe | Enthaltene Informationen |
 |---|---|
 | **HTML mit Bedienung** | Suche, Zoom, Schalter und erneuter interaktiver Export bleiben in der Kopie verfügbar. Sie enthält die **vollständige Quelle** mit Kommentaren, Links und ausgeblendeten Notizen. Dateiliste und Ordnerzugriff bleiben lokal. |
-| **HTML · nur Grafik** oder **SVG** | Die gesamte Grafik der aktuellen Ansicht mit sichtbaren Namen, Notizvorschauen und Hervorhebungen. Quelltext, Linkziele, Dateiliste, ausgeblendete Notizen und Tooltip-Metadaten entfallen. Sichtbare Inhalte bleiben lesbar. |
+| **SVG** | Die Grafik der aktuellen Ansicht mit sichtbaren Namen, Notizvorschauen und Hervorhebungen. Quelltext, Linkziele, Dateiliste, ausgeblendete Notizen und Tooltip-Metadaten entfallen. |
 | **PNG** | Dieselbe Grafik als Bild, bis zu vierfach aufgelöst. Große Pläne werden auf ein für die Bildausgabe geeignetes Maß verkleinert. |
 | **Druckvorschau · A4 / PDF** | Querformat auf einer Seite oder automatisch aufgeteilt. Wähle Mindestschrift, Titel, Zeitraum und Seitenzahlen. Jede Seite wiederholt Zeitachse und Zeilennamen. Bis zu 80 Seiten sind möglich. |
 

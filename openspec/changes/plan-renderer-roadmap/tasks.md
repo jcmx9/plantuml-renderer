@@ -20,7 +20,7 @@ Deutsche UI, keine externen Laufzeitabhängigkeiten, kein Schreibzugriff auf Pro
 
 ### Task 2: Export und Druck
 - [x] 01 Ausgabe aus bereinigten DOM-Kopien aufbauen. Datenreste und interaktiven Rundlauf prüfen.
-- [x] 01 Erneut exportierte Kopie mit Suche, Zoom und Schaltern öffnen. HTML mit Bedienung und reine Grafik deutlich unterscheiden.
+- [x] 01 Erneut exportierte Kopie mit Suche, Zoom und Schaltern öffnen. In der App und beiden Kopien genau eine interaktive HTML-Ausgabe prüfen. Die Grafikformate SVG und PNG separat testen.
 - [x] 08 Seitenaufteilung und Vorschau für A4 prüfen, Kopf und linke Spalte wiederholen.
 
 ### Task 3: Darstellung

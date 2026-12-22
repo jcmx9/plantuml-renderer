@@ -7,9 +7,13 @@ Der Renderer MUST ursprüngliche Zeilen anzeigen und Exporte auf den gewählten 
 - **WHEN** eine Referenz nach einem mehrzeiligen Kommentar fehlt
 - **THEN** führt die Diagnose zur richtigen Originalzeile und zur betroffenen Aufgabe
 
-#### Scenario: Bereinigte Ausgabe
-- **WHEN** eine bereinigte Datei mit ausgeblendeten Notizen erzeugt wird
+#### Scenario: Grafik ohne eingebetteten Quelltext
+- **WHEN** bei ausgeblendeten Notizen eine SVG- oder PNG-Datei erzeugt wird
 - **THEN** enthält sie weder Quelltext noch Notizmetadaten oder fremde Dateinamen
+
+#### Scenario: Eindeutige HTML-Ausgabe
+- **WHEN** der Benutzer die Ausgabe in der App oder einer weitergegebenen Kopie öffnet
+- **THEN** steht genau eine HTML-Ausgabe mit vollständiger Bedienung der Leseansicht zur Verfügung
 
 #### Scenario: Interaktive Kopie
 - **WHEN** eine interaktive Kopie separat geöffnet wird
@@ -17,7 +21,7 @@ Der Renderer MUST ursprüngliche Zeilen anzeigen und Exporte auf den gewählten 
 
 #### Scenario: Erneute Weitergabe
 - **WHEN** der Benutzer in einer Kopie die Ansicht anpasst und erneut HTML mit Bedienung wählt
-- **THEN** bleiben Quelle, aktuelle Einstellungen und Bedienung erhalten und die reine Grafik ist separat gekennzeichnet
+- **THEN** bleiben Quelle, aktuelle Einstellungen und Bedienung erhalten
 
 #### Scenario: Fehlgeschlagene Verarbeitung
 - **WHEN** nach einem Fehler noch die vorige Grafik sichtbar ist

@@ -9,7 +9,7 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 | ID | Ergebnis | Abnahme | Aufwand |
 |---|---|---|---|
 | 02 | Fehler, Konflikte und Hinweise getrennt prüfen | Warnung zu „Tech spec“ öffnet die Originalzeile und markiert die Aufgabe. Ausblenden räumt auch die Fehlermarkierungen auf. | Mittel |
-| 01 | Interaktives HTML oder bereinigtes HTML/SVG wählen | Die Dateiliste fehlt immer. Bereinigte Dateien enthalten ausschließlich die sichtbare Grafik ohne Quelltext, versteckte Notizen, Links oder technische Attribute. | Mittel |
+| 01 | Interaktives HTML, SVG und PNG exportieren | HTML enthält Bedienelemente und Quelle. SVG und PNG zeigen nur die sichtbare Grafik ohne Quelltext, versteckte Notizen oder Linkziele. Die Dateiliste bleibt lokal. | Mittel |
 | T3 | Browserabläufe automatisch prüfen | Chromium prüft den echten Renderer und exportierte Dateien ohne zusätzliche App-Abhängigkeiten. | Mittel |
 
 ## 2 · Im Projekt navigieren
@@ -45,7 +45,7 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.1. Die automatisierte
 
 | ID | Geprüft | Grenze der Prüfung |
 |---|---|---|
-| 01 | Bereinigtes SVG und HTML ohne versteckte Testinhalte, PNG dekodiert, zwei interaktive Exporte in Folge mit verändertem Zoom und Notizen geöffnet | Kein Test mit fremden SVG-Editoren |
+| 01 | SVG ohne versteckte Testinhalte, PNG dekodiert, genau eine HTML-Option in der App und in zwei aufeinanderfolgenden interaktiven Kopien mit geändertem Zoom und Notizen | Kein Test mit fremden SVG-Editoren |
 | 02 | Originalzeilen nach Kommentaren und Verkettungen, Kategorien, Sprung und Ausblenden | Keine Prüfung aller denkbaren Syntaxfehler |
 | 03 | Anzeigename, Alias, Abschnitt, optionale Notizen, geteilte Zeile, Treffer außerhalb des Fensters und Rückkehr | Keine Messung der Suchzeit bei sehr großen Dateien |
 | 04 | Direkte und transitive Beziehungen, Zyklen, optische und terminliche Pfeile, Fokus in Exporten | Keine automatische Neuplanung |

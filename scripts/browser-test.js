@@ -203,7 +203,7 @@ async function browserChecks(demo) {
       '[Intern] requires 2 days','note bottom','Vertraulich','end note','[Intern] displays on same row as [A]'].join('\n'));
     click('chk-milestones');
     click('btn-collapse-all');
-    const collapsed = await asText('btn-export-clean-html');
+    const collapsed = await asText('btn-export-svg');
     check('Gefaltete Zeile mit verborgenem Meilenstein bleibt auch im Export verborgen',
       !main().querySelector('[data-key="Intern"]') && collapsed.includes('Gefaltet') && !/Intern|Vertraulich/.test(collapsed));
     click('btn-expand-all');
@@ -229,10 +229,10 @@ async function browserChecks(demo) {
     main().append(hiddenText);
     check('Ausgangsgrafik enthält vertrauliche Metadaten',
       main().querySelector('[data-note][data-key="aliasPrivat"]') && main().querySelector('a'));
-    for (const button of ['btn-export-svg', 'btn-export-clean-html']) {
-      const file = await asText(button);
-      const doc = new DOMParser().parseFromString(file, button.endsWith('svg') ? 'image/svg+xml' : 'text/html');
-      check(button + ' zeigt nur die sichtbare Grafik', doc.querySelector('svg text') && file.includes('Sichtbar')
+    {
+      const file = await asText('btn-export-svg');
+      const doc = new DOMParser().parseFromString(file, 'image/svg+xml');
+      check('SVG zeigt nur die sichtbare Grafik', doc.querySelector('svg text') && file.includes('Sichtbar')
         && !doc.querySelector('parsererror, a, script, svg title, [tabindex], [role], [class]')
         && !/INTERN|aliasPrivat|AndererPlan|GeheimerOrdner|Versteckte|Verborgen|Hinweis|NurImVolltext|example\.org| data-/.test(file));
     }
@@ -259,11 +259,13 @@ async function browserChecks(demo) {
     check('Auswahl und Ketten im interaktiven HTML',inside.querySelector('[data-key="aliasPrivat"].selected')
       && inside.getElementById('focus-mode').value === 'both');
     const activeExport = inside.getElementById('btn-export-html');
-    check('HTML mit Bedienung ist in App und Kopie die erste, eindeutig beschriftete HTML-Ausgabe',
-      [document,inside].every(doc => doc.querySelector('#share [data-export]')?.id === 'btn-export-html' &&
-        doc.getElementById('btn-export-html').textContent.includes('Bedienung') &&
-        doc.getElementById('btn-export-clean-html').textContent.includes('nur Grafik')) &&
-      activeExport.getClientRects().length > 0);
+    const oneHTML = doc => {
+      const buttons = [...doc.querySelectorAll('#share [data-export]')];
+      return buttons.filter(el => el.textContent.includes('HTML')).length === 1 &&
+        buttons[0].id === 'btn-export-html' && buttons[0].textContent.includes('Bedienung') &&
+        buttons[0].getClientRects().length > 0 && !doc.getElementById('btn-export-clean-html');
+    };
+    check('App und Kopie bieten HTML ausschließlich mit Bedienung an',oneHTML(document) && oneHTML(inside));
     inside.getElementById('btn-zoom-100').click();
     inside.getElementById('chk-notes').click();
     let another;
@@ -277,6 +279,7 @@ async function browserChecks(demo) {
       document.body.append(again);
       await ready;
       const doc = again.contentDocument;
+      check('Auch der erneute HTML-Export kennt nur die interaktive Ausgabe',oneHTML(doc));
       check('Zweite Kopie bewahrt den geänderten Zoom, die Notizen und die Originalquelle',
         again.contentWindow.eval('state.ppd === 14 && !currentFileHandle && !dirHandle') &&
         again.contentWindow.eval('state.rawText') === privatePlan && doc.getElementById('chk-notes').checked &&
