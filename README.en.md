@@ -62,7 +62,7 @@ Press **E** or choose **Bearbeiten**. Select the relationship, click the predece
 | Output | Included information |
 |---|---|
 | **HTML mit Bedienung** | Search, zoom, controls and interactive re-export remain available in the copy. It includes the **full source** with comments, links and hidden notes. The file list and folder access stay local. |
-| **HTML · nur Grafik** or **SVG** | The entire current chart, including visible names, note previews and highlights. Source text, link destinations, file lists, hidden notes and tooltip metadata are omitted. Visible content remains readable. |
+| **SVG** | The current chart with visible names, note previews and highlights. Source text, link destinations, file lists, hidden notes and tooltip metadata are omitted. |
 | **PNG** | The same graphic at up to four times the original resolution. Very large plans are scaled down to fit image limits. |
 | **Druckvorschau · A4 / PDF** | Landscape on one page or automatically split. Choose a minimum font size, title, date range and page numbers. Every page repeats the time axis and row labels. Up to 80 pages are supported. |
 

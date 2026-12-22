@@ -348,11 +348,10 @@ body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef;
       <button data-export class="btn btn-primary" id="btn-export-html" aria-describedby="interactive-info">HTML mit Bedienung</button>
       <small id="interactive-info">Mit Suche, Zoom und vollständiger Quelle inklusive Kommentaren, Links und ausgeblendeten Notizen. Die Dateiliste bleibt lokal.</small>
       <div class="row">
-        <button data-export id="btn-export-clean-html" aria-describedby="export-info">HTML · nur Grafik</button>
         <button data-export id="btn-export-svg" aria-describedby="export-info">SVG</button>
         <button data-export id="btn-export-png" aria-describedby="export-info">PNG</button>
       </div>
-      <small id="export-info">Nur die sichtbare Grafik mit Notizvorschauen. Ohne Bedienung, Quelle und Links.</small>
+      <small id="export-info">Grafik und Druck zeigen sichtbare Beschriftungen und Notizvorschauen. Quelltext und Links entfallen.</small>
       <button data-export class="btn btn-secondary" id="btn-export-pdf" aria-describedby="export-info">Druckvorschau · A4 / PDF</button>
     </details>
 
@@ -3883,15 +3882,6 @@ function visibleSVG() {
   return clone;
 }
 
-function exportCleanHTML() {
-  const el = visibleSVG();
-  if (!el) return;
-  const html = '<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Projektplan</title></head><body>' +
-    new XMLSerializer().serializeToString(el) + '</body></html>';
-  dl(new Blob([html], { type: 'text/html;charset=utf-8' }), 'gantt-grafik.html');
-}
-
 function exportSVG() {
   const el = visibleSVG();
   if (!el) return;
@@ -5323,7 +5313,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-export-png').addEventListener('click', exportPNG);
   document.getElementById('btn-export-pdf').addEventListener('click', exportPDF);
   document.getElementById('btn-export-html').addEventListener('click', exportHTML);
-  byId('btn-export-clean-html').addEventListener('click', exportCleanHTML);
   byId('print-options').addEventListener('change', renderPrintPreview);
   byId('print-title').addEventListener('input', renderPrintPreview);
   byId('print-now').addEventListener('click', () => byId('print-frame').contentWindow.print());
