@@ -266,6 +266,8 @@ async function browserChecks(demo) {
       activeExport.getClientRects().length > 0);
     inside.getElementById('btn-zoom-100').click();
     inside.getElementById('chk-notes').click();
+    inside.getElementById('chk-chronological').click();
+    inside.getElementById('chk-timed').click();
     let another;
     reader.contentWindow.dl = blob => { another = blob; };
     activeExport.click();
@@ -277,6 +279,8 @@ async function browserChecks(demo) {
       document.body.append(again);
       await ready;
       const doc = again.contentDocument;
+      check('Erneuter HTML-Export behält die chronologische Anzeige und alle Terminpfeile',
+        doc.getElementById('chk-chronological').checked && doc.getElementById('chk-timed').checked);
       check('Zweite Kopie bewahrt den geänderten Zoom, die Notizen und die Originalquelle',
         again.contentWindow.eval('state.ppd === 14 && !currentFileHandle && !dirHandle') &&
         again.contentWindow.eval('state.rawText') === privatePlan && doc.getElementById('chk-notes').checked &&
@@ -423,16 +427,244 @@ async function browserChecks(demo) {
       check('Zuletzt auch bei gesperrtem Speicher',state.rawText === updated && currentFileHandle === tracked);
     } finally { [lsGet,lsSet,idbGet,idbSet] = stored; }
     click('btn-demo');
+    await checkEdits();
+    async function checkEdits() {
+      // Editieren im selben DOM wie Lesen, Präsentieren und Drucken.
+      const original = '\uFEFF@startgantt\r\nProject starts 2026-03-26\r\n' +
+        '[Vorlage] as [a] starts D+3 and requires 4 days\r\n[B] requires 2 days\r\n' +
+        "[C] starts at [B]'s end and requires 1 day\r\n[Ziel] happens at [C]'s end\r\n" +
+        '[Frei] requires 2 days\r\n[a] -> [Frei]\r\n@endgantt';
+      const bar = key => main().querySelector('[data-key="'+key+'"]');
+      const arrow = (from,to) => main().querySelector('.dep-arrow[data-from="'+from+'"][data-to="'+to+'"]');
+      const press = (el,key,extra={}) => el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...extra}));
+      const tap = (el,opts={}) => el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,...opts}));
+      loadSnapshot('Beispiel',original);
+      press(id('search'),'e');
+      check('E im Suchfeld lässt den Plan im Lesemodus',id('edit-tools').hidden);
+      press(document.body,'e');
+      check('E aktiviert den Editiermodus und zeigt implizite Kanten',!id('edit-tools').hidden &&
+        id('btn-edit').getAttribute('aria-pressed') === 'true' && arrow('B','C')?.dataset.kind === 'EA' &&
+        arrow('a','Frei')?.dataset.kind === 'arrow' && id('edit-kind').value === 'EA' && id('chk-timed').checked);
+      tap(bar('a'));
+      check('Vorgänger markiert und über seinen Anzeigenamen angesagt',bar('a').classList.contains('edit-first') &&
+        id('edit-hint').textContent.includes('Vorlage') && !selection.saved);
+      press(document.body,'Escape');
+      check('Escape bricht eine Auswahl ab',!bar('a').classList.contains('edit-first') && !id('edit-tools').hidden);
+      for (const [kind,form] of [['AA','SS'],['AE','SF'],['EA','FS'],['EE','FF']]) {
+        change('edit-kind',kind);
+        tap(bar('a'));
+        press(bar('B'),'Enter');
+        const path = arrow('a','B');
+        check(kind+' über Klick und Tastatur erzeugt',path?.dataset.form === form && path?.dataset.kind === kind &&
+          path?.getAttribute('aria-label')?.includes('Vorlage') && path?.getAttribute('tabindex') === '0' &&
+          !id('edit-undo').disabled && !id('edit-changes').hidden);
+        const bound = state.rawText;
+        tap(path);
+        check('Lösen von '+kind+' benötigt Bestätigung',!id('edit-remove').hidden && state.rawText === bound);
+        click('edit-cancel');
+        check('Abbrechen erhält '+kind,state.rawText === bound && id('edit-remove').hidden);
+        const before = bar('B').dataset.start;
+        press(path,'Enter');
+        click('edit-remove');
+        check('Lösen von '+kind+' erhält Termine',!arrow('a','B') && bar('B').dataset.start === before);
+        click('edit-undo');
+        press(document.body,'z',{ctrlKey:true});
+        check('Rückgängig bis zum Original nach '+kind,state.rawText === original && id('edit-undo').disabled);
+      }
+      tap(arrow('a','Frei'));
+      click('edit-remove');
+      check('Gestrichelten Pfeil entfernen', !arrow('a','Frei') && !state.rawText.includes('->'));
+      click('edit-undo');
+      change('edit-kind','EA');
+      tap(bar('a')); tap(bar('B'));
+      const beforeMove = state.rawText;
+      check('Zeichenpfeile werden beim Ziehen standardmäßig berücksichtigt',id('edit-with-arrows').checked);
+      press(bar('a'),'ArrowRight');
+      check('Auch der lediglich per Pfeil verbundene Vorgang folgt',bar('Frei').dataset.start === '2026-03-27');
+      const diff = id('edit-diff').textContent;
+      check('Quellvergleich markiert nur geänderte Zeilen',diff.includes('[Vorlage]') &&
+        diff.includes('[Frei]') && !diff.includes('[Ziel]') && !diff.includes('[C] starts'));
+      click('edit-undo');
+      click('edit-with-arrows');
+      bar('a').focus();
+      press(bar('a'),'ArrowRight');
+      const draft = state.rawText;
+      check('Pfeiltaste nimmt den gesamten Zweig mit und hält den Tastaturfokus',
+        bar('Ziel').dataset.ms === '2026-04-06' && bar('Frei').dataset.start === '2026-03-26' &&
+        document.activeElement?.dataset.key === 'a');
+      press(bar('a'),'ArrowLeft');
+      check('Pfeiltaste zurück',state.rawText === beforeMove);
+      press(bar('a'),'ArrowRight');
+      click('btn-demo');
+      await openSingle(null,new File(['[Andere] requires 1 day'],'andere.puml'));
+      press(document.body,'e');
+      check('Entwurf vor Dateiwechsel und unbeabsichtigtem Beenden geschützt',
+        state.rawText === draft && !id('edit-confirm-discard').hidden);
+      click('edit-cancel');
+      const oldDownload = dl;
+      let copyName, copyBlob;
+      dl = (blob,file) => { copyName = file; copyBlob = blob; };
+      click('edit-copy');
+      dl = oldDownload;
+      check('Momentaufnahme als .puml-Kopie mit unverändertem UTF-8-BOM',copyName.endsWith('.puml') &&
+        new TextDecoder('utf-8',{ignoreBOM:true}).decode(await copyBlob.arrayBuffer()) === draft);
+      if (!id('edit-tools').hidden) {
+        click('edit-discard');
+        click('edit-confirm-discard');
+      }
+      loadSnapshot('Beispiel',original);
+      tap(bar('a'),{shiftKey:true});
+      tap(bar('B'),{shiftKey:true});
+      check('Umschalt-Klicks starten eine Verknüpfung aus der Leseansicht',
+        !id('edit-tools').hidden && !!arrow('a','B'));
+      click('edit-discard');
+      click('edit-confirm-discard');
+      check('Verwerfen kehrt zur unveränderten Leseansicht zurück',id('edit-tools').hidden && state.rawText === original);
+      let disk = original, mode = 'denied', writes = 0, closed = 0, aborted = 0, duringWrite = false;
+      const writable = {kind:'file',name:'test.puml',
+        getFile:async () => new File([disk],'test.puml',{lastModified:1}),
+        requestPermission:async opts => opts.mode === 'readwrite' ? mode : 'granted',
+        createWritable:async () => {
+          let staged;
+          return {write:async data => { writes++; staged = data; if (duringWrite) disk += "\r\n' extern"; },
+            close:async () => { closed++; disk = staged; },abort:async () => { aborted++; }};
+        }};
+      await openSingle(writable);
+      click('btn-edit');
+      press(bar('a'),'ArrowRight');
+      const toSave = state.rawText;
+      await pollCurrentFile();
+      check('Auto-Reload bleibt bei vorhandenem Entwurf aus und es gibt keinen automatischen Schreibzugriff',
+        state.rawText === toSave && !writes && disk === original && id('file-status').textContent.includes('pausiert'));
+      await saveEdit();
+      check('Verweigerte Freigabe lässt den Entwurf intakt',!writes && state.rawText === toSave && !id('edit-save').disabled);
+      mode = 'granted';
+      disk = original.replace('[Frei]','[Extern]');
+      await saveEdit();
+      check('Auch bei gleichem Zeitstempel keine externe Änderung überschreiben',!writes && state.rawText === toSave &&
+        id('edit-hint').textContent.includes('geändert'));
+      disk = original;
+      duringWrite = true;
+      await saveEdit();
+      check('Parallele Änderung während des Schreibens bricht vor close ab',!closed && aborted === 1 && disk.includes('extern'));
+      duringWrite = false;
+      disk = original;
+      await saveEdit();
+      check('Bewusst gespeicherte Datei ist genau der Entwurf',closed === 1 && disk === toSave &&
+        disk.startsWith('\uFEFF') && id('edit-save').disabled && id('edit-undo').disabled);
+      click('btn-edit');
+      check('Bearbeitung beendet und Auto-Reload wieder verfügbar',id('edit-tools').hidden && !id('btn-reload').disabled);
+      const unsorted = 'Project starts 2026-03-26\n-- Eins --\n[A] starts D+3 and requires 1 day\n[B] happens D+2\n-- Zwei --\n[C] requires 2 days';
+      loadSnapshot('sortierung.puml',unsorted);
+      const rows = () => [...main().querySelectorAll('[data-row]')].map(el => el.dataset.row).join('');
+      check('Quellreihenfolge bleibt voreingestellt',rows()==='ABC');
+      click('chk-chronological');
+      check('Sortieren ändert nur die Darstellung im Abschnitt',rows()==='BAC' && state.rawText===unsorted);
+      click('btn-edit');
+      press(bar('B'),'ArrowRight');
+      press(bar('B'),'ArrowRight');
+      check('Die Reihenfolge folgt neuen Terminen im Editiermodus',rows()==='ABC');
+      click('edit-discard'); click('edit-confirm-discard');
+      check('Verwerfen stellt auch die vorherige Sortierung her',rows()==='BAC' && state.rawText===unsorted);
+      click('chk-chronological');
+      loadSnapshot('Beispiel',original);
+      click('btn-edit');
+      tap(bar('a')); tap(bar('Frei'));
+      tap(arrow('a','Frei'));
+      check('Verbindung mit zusätzlichem Zeichenpfeil eindeutig wählbar',!id('edit-only-arrow').hidden);
+      click('edit-only-arrow');
+      check('Nur den grafischen Anteil entfernen',!state.rawText.includes('->') && state.graph.nodes.get('Frei').afterTask === 'a');
+      click('edit-undo');
+      tap(arrow('a','Frei'));
+      click('edit-remove');
+      check('Termin und zusätzliche Linie gemeinsam entfernen',!state.rawText.includes('->') && !arrow('a','Frei'));
+      click('edit-discard'); click('edit-confirm-discard');
+      check('Verwerfen stellt auch die Pfeildarstellung wieder her',!id('chk-timed').checked);
+      click('btn-edit'); tap(bar('a')); tap(bar('B'));
+      check('Momentaufnahme lässt sich im Browser übernehmen',!id('edit-save').hidden && id('edit-save').textContent === 'Übernehmen');
+      click('edit-save');
+      click('btn-edit');
+      check('Entwurf der Momentaufnahme bleibt in der normalen Ansicht sichtbar',!editor &&
+        arrow('a','B') && state.rawText.includes("[B] starts at [a]'s end"));
+      if (editor) { click('edit-discard'); click('edit-confirm-discard'); }
+      if (id('chk-timed').checked) click('chk-timed');
+      click('btn-demo'); click('btn-edit');
+      change('edit-kind','EA');
+      tap(bar('spike0')); tap(bar('spike10'));
+      check('Anleitung aus dem Beispiel verbindet die beiden Spikes',arrow('spike0','spike10')?.dataset.kind === 'EA' &&
+        state.graph.nodes.get('spike10').afterTask === 'spike0');
+      const previewFile = document.createElement('iframe');
+      const loaded = new Promise(resolve => { previewFile.onload = resolve; });
+      let html;
+      try {
+        dl = blob => { html = blob; };
+        click('btn-export-html');
+      } finally { dl = oldDownload; }
+      previewFile.srcdoc = await html.text();
+      document.body.append(previewFile);
+      await loaded;
+      const previewDoc = previewFile.contentDocument;
+      check('Exportierter Entwurf enthält die neue Bindung und die Bedienung ohne Dateizugriff',
+        previewFile.contentWindow.eval('state.rawText') === state.rawText &&
+        previewDoc.querySelector('#svg-wrap >svg .dep-arrow[data-from="spike0"][data-to="spike10"]') &&
+        previewDoc.getElementById('btn-export-html').getClientRects().length &&
+        !previewDoc.getElementById('btn-edit').getClientRects().length && editDirty());
+      previewFile.remove();
+      click('edit-undo');
+      id('edit-with-arrows').checked = true;
+      press(bar('workshop'),'ArrowRight');
+      check('Abweichende Folgetermine sind im Entwurf nachvollziehbar',
+        id('edit-hint').textContent.includes('20 von 23') && id('edit-effects')?.textContent.includes('Doc draft') &&
+        id('edit-effects').textContent.includes('Migration script'));
+      click('edit-undo');
+      check('Keine alten Bewegungsdaten nach Rückgängig',!id('edit-effects')?.textContent && id('edit-changes').hidden);
+      click('btn-edit');
+    }
+    click('btn-demo');
     processInput('Project starts 2026-01-01\n'+Array.from({length:350},(_,i) => '[Zeile '+i+'] requires 1 day').join('\n'));
     const sticky = document.querySelectorAll('.sticky-overlay *').length;
     check('Großer Plan mit reduzierten Overlays',main().querySelectorAll('[data-key]').length === 350 &&
       sticky < main().querySelectorAll('*').length);
-  } catch(e) { fail.push(e.stack); }
+  } catch(e) { fail.push(e.stack || String(e)); }
   return {count,fail};
 }
 
 // DevTools-Pipe ohne Netzwerkport. Auf die tatsächlichen Datei- und iframe-
 // Ereignisse warten, damit der Test auch auf langsamen CI-Maschinen stabil läuft.
+// Das echte FileSystemFileHandle lebt ausschließlich im privaten Speicher
+// des kurzlebigen Chromium-Profils. Keine Nutzerdaten und keine Dateiauswahl.
+async function storageCheck() {
+  let phase = 'Verzeichnis';
+  try {
+    const directory = await navigator.storage.getDirectory();
+    phase = 'Testdatei';
+    const handle = await directory.getFileHandle('probe.puml',{create:true});
+    const original = '\uFEFF@startgantt\r\nProject starts 2027-01-03\r\n[A] requires 2 days\r\n[B] requires 3 days\r\n@endgantt';
+    const stream = await handle.createWritable();
+    await stream.write(original);
+    await stream.close();
+    phase = 'Datei öffnen';
+    await openSingle(handle);
+    byId('btn-edit').click();
+    for (const key of ['A','B']) {
+      const bar = document.querySelector('#svg-wrap >svg [data-key="'+key+'"]');
+      bar.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    }
+    const saved = state.rawText;
+    phase = 'Speichern';
+    await saveEdit();
+    const message = byId('edit-hint').textContent;
+    const disk = await readPlanFile(await handle.getFile());
+    const correct = saved !== original && !editDirty() && disk === saved &&
+      disk.startsWith('\uFEFF') && disk.split('\r\n').length === 5;
+    byId('btn-edit').click();
+    phase = 'Wieder öffnen';
+    await loadCurrentFile();
+    return {correct,message,reloaded:state.graph.nodes.get('B').afterTask === 'A',
+      visible:!!document.querySelector('#svg-wrap >svg .dep-arrow[data-from="A"][data-to="B"]')};
+  } catch (e) { return {error:phase+' · '+String(e),phase}; }
+}
+
 async function runBrowser() {
   const file = path.join(tmp,'check.html');
   fs.writeFileSync(file,read('plantuml-renderer.html').replace(/^<link .*$/gm,''));
@@ -455,7 +687,7 @@ async function runBrowser() {
     buffer = packets.pop();
     for (const packet of packets) {
       const msg = JSON.parse(packet);
-      if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description);
+      if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
       const waiter = pending.get(msg.id);
       if (!waiter) continue;
       pending.delete(msg.id);
@@ -493,12 +725,53 @@ async function runBrowser() {
     if (shots) console.log('Bildschirmfotos in',shots);
     await screenshot('start');
     const report = await evaluate('('+browserChecks.toString()+')('+JSON.stringify(source)+')');
+    // Echte Mausereignisse prüfen insbesondere Pointer-Capture, den Klick
+    // nach dem Loslassen und die Aktualisierung noch vor dem Ablegen.
+    const dragText = "Project starts 2027-01-04\n-- Kern --\n[Plan] requires 4 days\n[Prototyp] starts at [Plan]'s end and requires 2 days"+
+      "\n[Abgabe] happens at [Prototyp]'s end\n[Start] starts D+3 and requires 3 days\n[Plan] -> [Start]";
+    await evaluate("loadSnapshot('ziehen.puml',"+JSON.stringify(dragText)+"); byId('btn-zoom-100').click(); byId('edit-with-arrows').checked=true; byId('btn-edit').click()");
+    const check = (name,ok) => { report.count++; if (!ok) report.fail.push(name); };
+    const position = key => evaluate(`(() => {
+      const r=document.querySelector('#svg-wrap >svg [data-key="${key}"] .bar-shape').getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2};
+    })()`);
+    const mouse = (type,p,dx=0) => call('Input.dispatchMouseEvent',{
+      type,x:p.x+dx,y:p.y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1,
+    });
+    const origin = await position('Plan');
+    await mouse('mousePressed',origin);
+    await mouse('mouseMoved',origin,28);
+    check('Mausvorschau bewegt Aufgabe, abhängigen Meilenstein und Zeichenpfeil-Ziel',
+      await evaluate(`state.rawText===${JSON.stringify(dragText)} &&
+        document.querySelector('#svg-wrap > svg [data-key="Plan"]').dataset.start==='2027-01-06' &&
+        document.querySelector('#svg-wrap > svg [data-key="Abgabe"]').dataset.ms==='2027-01-12' &&
+        document.querySelector('#svg-wrap > svg [data-key="Start"]').dataset.start==='2027-01-09'`));
+    await mouse('mouseReleased',origin,28);
+    check('Loslassen übernimmt genau einen Schritt und beginnt keine neue Verbindung',
+      await evaluate("editor.undo.length===1 && !editor.first && !editor.drag && !editor.preview && state.rawText.includes('starts 2027-01-06')"));
+    const again = await position('Plan');
+    await mouse('mousePressed',again);
+    await mouse('mouseMoved',again,42);
+    await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await mouse('mouseReleased',again,42);
+    check('Escape während des Ziehens verwirft ausschließlich die Vorschau',
+      await evaluate("editor.undo.length===1 && !editor.drag && !editor.preview && document.querySelector('#svg-wrap > svg [data-key=Plan]').dataset.start==='2027-01-06'"));
+    await evaluate("byId('edit-undo').click();byId('btn-edit').click()");
+
     await evaluate("byId('btn-recent').hidden=true; byId('search-notes').checked=false; byId('btn-demo').click(); byId('btn-fit-page').click(); document.activeElement.blur()");
     await screenshot('demo');
     if (shots) {
       await evaluate("byId('toggle-summary').click(); byId('search').value='QA sweep'; searchProject(); byId('focus-mode').value='both'; render()");
       await screenshot('analyse');
       await evaluate("byId('toggle-summary').click(); clearSelection()");
+      await evaluate("byId('btn-edit').click();document.querySelector('#svg-wrap >svg [data-key=workshop]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+      await screenshot('bearbeiten');
+      await call('Emulation.setDeviceMetricsOverride',{width:920,height:720,deviceScaleFactor:1,mobile:false});
+      await evaluate("byId('edit-cancel').click();document.querySelector('#svg-wrap >svg .dep-arrow[data-from=workshop][data-to=spec]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+      await screenshot('bearbeiten-klein');
+      await call('Emulation.clearDeviceMetricsOverride');
+      await evaluate("byId('btn-edit').click();byId('btn-fit-page').click()");
     }
     const snapshot = await evaluate(`(async () => {
       let copy;
@@ -542,7 +815,31 @@ async function runBrowser() {
     })`);
     if (opened.source !== source || opened.live || opened.tasks !== 37 || opened.access)
       report.fail.push('Unabhängige HTML-Datei entspricht nicht der festgehaltenen Demo');
+    check('Tastenkürzel E öffnet in interaktiven Kopien keinen Editor', await evaluate(
+      "document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true})); !editor && byId('edit-tools').hidden"));
     report.count++;
+    // Manche Chromium-Versionen stellen privaten Dateispeicher erst an
+    // einem lokalen HTTP-Ursprung bereit. Nur die Testkopie ausliefern.
+    async function fileCheck(url) {
+      await call('Page.navigate',{url});
+      while (!await evaluate('location.href==='+JSON.stringify(url)+' && document.readyState==="complete"'))
+        await new Promise(resolve => setTimeout(resolve,25));
+      return evaluate('('+storageCheck.toString()+')()');
+    }
+    let result = await fileCheck(pathToFileURL(file).href);
+    if (result.error && ['Verzeichnis','Testdatei'].includes(result.phase)) {
+      console.log('Privater Dateispeicher bei file://',result.error,'· prüfe über Loopback');
+      const local = require('node:http').createServer((req,res) => {
+        if (req.url !== '/check.html') { res.writeHead(404).end(); return; }
+        res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'}).end(fs.readFileSync(file));
+      });
+      await new Promise((resolve,reject) => local.once('error',reject).listen(0,'127.0.0.1',resolve));
+      try { result = await fileCheck('http://127.0.0.1:'+local.address().port+'/check.html'); }
+      finally { local.close(); }
+    }
+    check('Echtes Datei-Handle speichert UTF-8 und CRLF vollständig · '+(result.error || result.message),result.correct);
+    check('Datei nach dem Speichern wieder geladen',result.reloaded);
+    check('Neue Verbindung nach dem Speichern sichtbar',result.visible);
     console.log('Chromium:',report.count,'Prüfungen');
     if (report.fail.length || errors.length) throw new Error([...report.fail,...errors].join('\n'));
   }

@@ -1,8 +1,8 @@
 # PlantUML Gantt Renderer
 
-> Aktuelle Version: **v26.12.1** (2026-12-21) · English version: [README.en.md](README.en.md)
+> Aktuelle Version: **v26.12.2** (2026-12-22) · English version: [README.en.md](README.en.md)
 
-Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram) als interaktive SVG-Grafik. Öffne `plantuml-renderer.html` lokal im Browser. Die Anwendung liest und verarbeitet Projekte auf deinem Gerät. Sie benötigt weder Java noch einen PlantUML-Server. Du bearbeitest die `.puml`-Datei weiterhin in deinem Editor.
+Öffne `plantuml-renderer.html` im Browser, um [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram) anzusehen, Termine zu verschieben und Abhängigkeiten zu bearbeiten. Alles läuft lokal ohne Java oder PlantUML-Server. Die Datei bleibt eine normale `.puml`, die du auch in deinem Texteditor bearbeiten kannst.
 
 [Beispielplan](example.puml) · [Produkt-Roadmap](openspec/roadmap.md) · [Umsetzung und Prüfungen](openspec/changes/plan-renderer-roadmap/tasks.md)
 
@@ -23,6 +23,24 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 - Die **Zeitachse** passt sich dem Zoom an. Sie zeigt je nach Maßstab Jahre, Quartale, Monate, Kalenderwochen, Tage, Projekttage oder Wochentage. Kopf und linke Spalte bleiben beim Scrollen sichtbar.
 - Schattierungen zeigen arbeitsfreie Tage, eine Linie markiert heute. Notizen erscheinen rechts als Vorschau. Die vollständige Notiz steht im Tooltip, auch bei ausgeblendeter Notizspalte.
 - **Abhängigkeiten** lassen sich mit geraden oder abgerundeten Verbindungen anzeigen. Die Linien weichen Balken, Rauten und Außenbeschriftungen nach Möglichkeit aus.
+- **Alle Terminpfeile** zeigt auch Bindungen ohne eingezeichneten Pfeil. **Chronologisch sortieren** ordnet die Zeilen in jedem Abschnitt und Unterabschnitt automatisch nach ihrem frühesten Termin. Bei Gleichstand gilt die Quellreihenfolge. Unbekannte Termine folgen am Schluss. Gemeinsam dargestellte Vorgänge bleiben zusammen.
+
+### Abhängigkeiten und Termine bearbeiten
+
+Drücke **E** oder wähle **Bearbeiten**. Wähle die Beziehung, klicke zuerst den Vorgänger und dann den Nachfolger an. **Umschalt+Klick** auf den Vorgänger startet direkt aus der Leseansicht. Mit der Tastatur wählst du einen Vorgang über Tab und Eingabe oder Leertaste.
+
+| Typ | Vorgänger | Nachfolger |
+|---|---|---|
+| EA | Ende | Anfang |
+| AA | Anfang | Anfang |
+| EE | Ende | Ende |
+| AE | Anfang | Ende |
+
+- **Lösen** geht per Klick auf einen Pfeil und Bestätigung. Dabei bleiben die aktuellen Termine erhalten. Liegen Terminbindung und Zeichenpfeil übereinander, kannst du auch nur den Zeichenpfeil löschen. **Esc** bricht die Auswahl oder das Ziehen ab.
+- **Verschieben** geht durch Ziehen eines Balkens oder einer Raute und mit **← / →** in Tagesschritten. Die Terminberechnung folgt der ganzen Kette. **Pfeilziele mitziehen** nimmt zusätzlich Zweige mit, die allein über Zeichenpfeile verbunden sind. Schalte die Option aus, um nur Terminbindungen zu folgen.
+- **Termin- und Quelltextänderungen** zeigt, welche Zeilen sich ändern und welche Termine beim letzten Verschieben wegen Pausen, Arbeitsabständen oder festen Enden anders folgen. **Strg+Z** oder **⌘Z** nimmt bis zu 50 Schritte im offenen Entwurf zurück.
+- Ein neuer Anschluss an einen Meilenstein als Nachfolger ist mit EA möglich. Löse eine bestehende Bindung zuerst, wenn du den Typ ändern möchtest oder sich der gewünschte Abstand nicht sicher als PlantUML ausdrücken lässt. Bei mehrdeutigen Angaben bleibt die Quelle erhalten.
+- Während der Bearbeitung pausieren Dateiwechsel und Auto-Reload. **Speichern** (**Strg+S** oder **⌘S**) fordert Schreibzugriff an. Bei erkannten externen Änderungen bleibt der Entwurf für **Kopie herunterladen** verfügbar. In der Demo oder einer Momentaufnahme lädt das Tastenkürzel eine `.puml`-Kopie herunter. **Übernehmen** hält Änderungen dort nur im Arbeitsspeicher. Interaktive HTML-Kopien sind zum Lesen und Weitergeben gedacht.
 
 ### Suchen und navigieren
 
@@ -132,8 +150,8 @@ Für Ordnerzugriff und automatische Aktualisierung empfehlen wir einen aktuellen
 
 1. Klicke **Beispiel ansehen** und suche nach `middle`.
 2. Wähle **Alle Vorgänger** unter **Fokus** und verfolge die Abhängigkeiten. Esc stellt die vorige Ansicht wieder her.
-3. Öffne eine eigene Datei oder wähle einen Ordner. Prüfe, ob **Auto-Reload aktiv** angezeigt wird.
-4. Bearbeite die Datei im Editor und speichere sie. Bei einer Momentaufnahme öffnest du die Datei erneut.
+3. Drücke **E**, wähle **EA** und klicke auf **Spike T+0** und **Spike T+10**. Ziehe den ersten Balken nach rechts. Beide Termine folgen. Probiere **Rückgängig** und **Verwerfen** aus.
+4. Öffne eine eigene Datei oder wähle einen Ordner. Bei aktivem Auto-Reload siehst du nach dem Verlassen des Editiermodus auch Änderungen aus deinem Texteditor.
 
 ---
 
@@ -263,7 +281,8 @@ Diese Tabelle zeigt **alle Konstrukte, die der Renderer unterstützt**. Alles, w
 | Syntax                                                      | Bedeutung                                          |
 | ----------------------------------------------------------- | -------------------------------------------------- |
 | `[Name] starts 2026-01-01 and ends 2026-01-10`              | Absolute Start- und End-Daten; der Endtag zählt mit (wie in PlantUML). |
-| `[Name] starts 2026-01-01 and lasts 5 days`                 | Absoluter Start + Dauer (Arbeitstage).             |
+| `[Name] starts 2026-01-01 and lasts 5 days`                 | Absoluter Start und Dauer in Kalendertagen, zuzüglich individueller Pausen. |
+| `[Name] starts 2026-01-01` | Starttermin mit separater Dauerzeile für denselben Vorgang. Ohne Dauer gilt ein Tag. |
 | `[Name] starts 2026-01-01 and lasts 2 weeks`                | Dauer in Wochen (= 14 Tage).                       |
 | `[Name] requires 1 week and 4 days`                         | Compound-Duration (= 11 Tage; PlantUML-Doku-Standard). |
 | `[A] requires 5 days then [B] requires 3 days`              | Single-Line-Chaining: zwei Tasks in einer Zeile.   |
@@ -340,7 +359,7 @@ Diese Tabelle zeigt **alle Konstrukte, die der Renderer unterstützt**. Alles, w
 
 ### Tipps zur Praxis
 
-- **Source-Order zählt.** Tasks erscheinen in der Reihenfolge, in der sie geschrieben werden. Sections gruppieren visuell, ändern aber keine Datums-Logik.
+- **Reihenfolge.** In der Voreinstellung gilt die Quellreihenfolge. Die chronologische Ansicht lässt den Quelltext und die Bedeutung von `then` unverändert.
 - **Aliasse für lange Namen:** `[Implementierung der Auth-Komponente] as [auth] starts …` macht spätere Referenzen kurz.
 - **Zeitliche Abhängigkeiten** steuern den Plan. Ein visueller Pfeil allein verschiebt keine Termine.
 
@@ -348,7 +367,7 @@ Diese Tabelle zeigt **alle Konstrukte, die der Renderer unterstützt**. Alles, w
 
 ## Versionierung
 
-Der Renderer hat **keine** eingebaute Snapshot-/History-Funktion. Versionsverwaltung läuft extern:
+Mit dem Speichern oder Übernehmen endet die Rückgängig-Liste. Für dauerhafte Versionen eignet sich Git.
 
 1. `.puml`-Ordner mit `git init` zum Repo machen.
 2. In einem Editor mit Git-Panel arbeiten — **VSCodium** (FOSS-Build von VSCode, mit PlantUML-Extension + eingebauter Source-Control-Tab), VSCode oder JetBrains IDEs sind alle geeignet.
@@ -389,6 +408,7 @@ Der Browsertest verwendet Chrome mit einem temporären Profil. Mit `CHROME` läs
 | Zugriff im Browser | Arbeitsweise |
 |---|---|
 | Datei- und Ordnerauswahl mit Lesezugriff | Einzeldatei oder Ordner, Auto-Reload und erneuter Zugriff nach Freigabe |
+| Datei mit Schreibzugriff | Entwurf nach Bestätigung direkt in der geöffneten Datei speichern |
 | Dateiauswahl ohne dauerhaften Zugriff | Momentaufnahme über Dateiauswahl oder Drag & Drop, Änderungen durch erneutes Öffnen laden |
 | Ohne Projektdatei | Offline-Beispiel und zuvor exportierte Dateien öffnen |
 

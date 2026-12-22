@@ -1,8 +1,8 @@
 # PlantUML Gantt Renderer
 
-> Current version: **v26.12.1** (2026-12-21) · German version: [README.md](README.md)
+> Current version: **v26.12.2** (2026-12-22) · German version: [README.md](README.md)
 
-This single file renders [PlantUML Gantt plans](https://plantuml.com/de/gantt-diagram) as interactive SVGs. Open `plantuml-renderer.html` in your browser. The app reads and processes projects on your device. It needs no Java or PlantUML server. Keep editing the `.puml` file in your usual editor.
+Open `plantuml-renderer.html` in your browser to view [PlantUML Gantt plans](https://plantuml.com/de/gantt-diagram), move tasks and edit dependencies. Everything runs on your device without Java or a PlantUML server. The plan stays a regular `.puml` file you can also edit in your usual text editor.
 
 [Example plan](example.puml) · [Product roadmap](openspec/roadmap.md) · [Implementation and checks](openspec/changes/plan-renderer-roadmap/tasks.md)
 
@@ -23,6 +23,24 @@ This single file renders [PlantUML Gantt plans](https://plantuml.com/de/gantt-di
 - The **time axis** adapts to the zoom level. It can show years, quarters, months, calendar weeks, days, project days and weekdays. The header and left column stay visible while scrolling.
 - Shading identifies closed days and a line marks today. The right column previews notes. Hovering over a bar reveals the full note even with that column hidden.
 - **Abhängigkeiten** shows straight or rounded connectors. Lines route around bars, diamonds and outer labels where space permits.
+- **Alle Terminpfeile** shows timing constraints even without a drawn arrow. **Chronologisch sortieren** automatically orders rows by their earliest date within each section and subsection. Ties keep their source order. Undated rows come last. Items sharing a row stay together.
+
+### Edit dependencies and dates
+
+Press **E** or choose **Bearbeiten**. Select the relationship, click the predecessor, then the successor. **Shift+click** on the predecessor starts directly from the reading view. For keyboard access, use Tab followed by Enter or Space.
+
+| German label | Predecessor | Successor |
+|---|---|---|
+| EA (FS) | Finish | Start |
+| AA (SS) | Start | Start |
+| EE (FF) | Finish | Finish |
+| AE (SF) | Start | Finish |
+
+- To **unlink**, click an arrow and confirm. The dates stay in place. If a constraint and a drawn arrow share the same line, you can remove just the drawing. **Esc** cancels a selection or drag.
+- **Drag** a bar or diamond, or use **← / →** to move by one day. The plan recalculates the entire successor chain. **Pfeilziele mitziehen** includes branches connected only by a drawn arrow. Clear it to follow timing constraints alone.
+- **Termin- und Quelltextänderungen** lists changed lines and shows where pauses, working-day offsets or fixed ends affected the last move. **Ctrl+Z** or **⌘Z** undoes up to 50 steps in the current draft.
+- To connect a milestone as the successor, choose EA. Unlink first to change a relationship type or when the requested offset cannot be safely expressed in PlantUML. Ambiguous changes leave the source intact.
+- Editing pauses file changes and automatic reloads. **Speichern** (**Ctrl+S** or **⌘S**) requests write access. If the file has changed externally, you can keep your draft with **Kopie herunterladen**. In the demo or a snapshot, the shortcut downloads a `.puml` copy and **Übernehmen** keeps changes in memory only. Interactive HTML copies are for viewing and sharing.
 
 ### Search and navigation
 
@@ -132,8 +150,8 @@ For directory access and automatic updates we recommend a current Chromium brows
 
 1. Click **Beispiel ansehen** and search for `middle`.
 2. Choose **Alle Vorgänger** under **Fokus** to trace the dependencies. Esc restores the previous view.
-3. Open a file or choose a folder. Check whether **Auto-Reload aktiv** appears.
-4. Edit and save the file in your editor. If you opened a snapshot, open the file again.
+3. Press **E**, choose **EA**, click **Spike T+0** and then **Spike T+10**. Drag the first bar to the right and watch both dates move. Try **Rückgängig** (undo) and **Verwerfen** (discard).
+4. Open your own file or choose a folder. With auto-reload enabled, changes made in your text editor appear when you leave edit mode.
 
 ---
 
@@ -263,7 +281,8 @@ This table lists **every construct supported by the renderer**. Anything not lis
 | Syntax | Meaning |
 |---|---|
 | `[Name] starts 2026-01-01 and ends 2026-01-10` | Absolute start and end dates; the end day is included (as in PlantUML). |
-| `[Name] starts 2026-01-01 and lasts 5 days` | Absolute start + duration (working days). |
+| `[Name] starts 2026-01-01 and lasts 5 days` | Absolute start and duration in calendar days plus task-specific pauses. |
+| `[Name] starts 2026-01-01` | Start date with a separate duration line for the same task. The default duration is one day. |
 | `[Name] starts 2026-01-01 and lasts 2 weeks` | Duration in weeks (= 14 days). |
 | `[Name] requires 1 week and 4 days` | Compound duration (= 11 days; PlantUML doc standard). |
 | `[A] requires 5 days then [B] requires 3 days` | Single-line chaining: two tasks on one line. |
@@ -340,7 +359,7 @@ This table lists **every construct supported by the renderer**. Anything not lis
 
 ### Practical tips
 
-- **Source order matters.** Tasks appear in the order they are written. Sections group visually but do not change the date logic.
+- **Order.** Tasks follow source order by default. Chronological display leaves the file and the meaning of `then` intact.
 - **Aliases for long names:** `[Implementation of the auth component] as [auth] starts …` keeps later references short.
 - **Timing constraints** drive the schedule. A visual arrow by itself does not move dates.
 
@@ -348,7 +367,7 @@ This table lists **every construct supported by the renderer**. Anything not lis
 
 ## Versioning
 
-The renderer has **no** built-in snapshot/history feature. Version control happens externally:
+Saving or accepting a draft clears the undo stack. Use Git for long-term versioning.
 
 1. Turn the `.puml` folder into a Git repo with `git init`.
 2. Work in an editor with a Git panel — **VSCodium** (FOSS build of VSCode, with a PlantUML extension + built-in Source Control tab), VSCode, or any JetBrains IDE works fine.
@@ -389,6 +408,7 @@ The browser test runs Chrome with a temporary profile. Set `CHROME` to use anoth
 | Access available in the browser | Workflow |
 |---|---|
 | File and directory pickers with read access | Single file or directory, automatic reload and reopening with permission |
+| Writable file | Save a draft directly to the open file after granting permission |
 | File picker without persistent access | Snapshot from the picker or drag and drop, reopen to see changes |
 | No project file | Open the offline example and previously exported files |
 

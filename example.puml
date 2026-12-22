@@ -56,7 +56,8 @@ end note
 [Project lifespan] occurs from [Kick-off] to [Release tag]
 
 ' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---
-[Parallel A] starts 2026-06-15 and lasts 3 days
+[Parallel A] requires 3 days
+[Parallel A] starts 2026-06-15
 [Parallel B] starts 2026-06-25 and lasts 2 days
 [Parallel B] displays on same row as [Parallel A]
 [Side note] happens 2026-07-05
@@ -111,6 +112,9 @@ end note
 [Demo anchor] -> [Side note]
 
 ' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.
+' Bearbeiten testen: E drücken, EA wählen, erst Spike T+0, dann Spike T+10 anklicken.
+' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.
+' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.
 ' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
 ' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.
 ' --- Status modifiers ---

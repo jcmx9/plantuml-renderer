@@ -116,6 +116,29 @@ hr { border:none; border-top:1px solid var(--edge); }
 #inspect-name,#timing { overflow-wrap:anywhere; }
 #timing { font-size:13px; line-height:1.6; color:var(--sub); }
 #edge-legend { color:var(--accent); }
+#btn-edit kbd { font:inherit; font-size:11px; border:1px solid #a6bfc7; border-radius:3px; padding:0 4px; margin-left:3px; }
+#edit-tools { border-top:1px solid var(--edge); padding:10px 0 0; margin-top:10px; }
+#edit-tools .toolbar { gap:6px; }
+#edit-tools label { font-size:12px; font-weight:600; }
+#edit-status { flex:1 0 auto; font-size:12px; font-weight:600; color:var(--accent); }
+#edit-status.dirty { color:#924f08; }
+#edit-feedback { margin-top:8px; background:#eef7f6; border-radius:6px; padding:6px 9px; min-height:36px; }
+#edit-hint { font-size:13px; flex:1 1 270px; overflow-wrap:anywhere; }
+#edit-tools .danger { color:#902c1e; border-color:#daa9a1; }
+#edit-changes { margin-top:6px; }
+#edit-changes pre { max-height:130px; overflow:auto; font:12px/1.5 monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+#edit-effects { max-height:110px; overflow:auto; white-space:pre-line; overflow-wrap:anywhere; color:var(--sub); font-size:12px; }
+#edit-effects:not(:empty) { padding:5px 0; border-bottom:1px solid var(--edge); }
+.editing #svg-wrap { user-select:none; }
+.editing #svg-wrap [data-key] { cursor:grab; touch-action:pan-y; }
+.editing #svg-wrap [data-row],.editing #svg-wrap .dep-arrow { cursor:pointer; }
+.editing #svg-wrap .edit-first :is(.bar-shape,.ms-shape) { stroke:#bb5300; stroke-width:3px; }
+.editing #svg-wrap text.edit-first { fill:#954400; font-weight:700; text-decoration:underline; }
+.editing #svg-wrap .dep-arrow:is(.edit-first,:focus-visible) path { stroke:#ba430a; stroke-width:3px; }
+.editing #svg-wrap .dep-arrow.edit-first polygon { fill:#ba430a; }
+.editing #svg-wrap .dep-arrow .edge-target { stroke:transparent; stroke-width:12; pointer-events:stroke; }
+.editing #svg-wrap.moving,.editing #svg-wrap.moving * { cursor:grabbing; }
+.editing #svg-wrap.moving .moving-item :is(.bar-shape,.ms-shape) { stroke:#a84e00; stroke-width:2px; }
 #welcome { display:grid; place-items:center; flex:1; background:white; border:1px dashed #abc0cd; border-radius:14px; min-height:360px; }
 #app:has(#welcome:not([hidden])) #share, #welcome:not([hidden]) + #svg-wrap { display:none; }
 .intro { text-align:center; padding:16px; max-width:378px; }
@@ -256,7 +279,7 @@ body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef;
   <div id="panel-left" style="width:304px">
     <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="8" fill="#115762"/><path d="M7 9h10M12 16h12M8 23h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="23" r="3" fill="#7ce7bc"/>
-    </svg><h2>PlantUML Gantt</h2><div class="version">v26.12.1</div></div>
+    </svg><h2>PlantUML Gantt</h2><div class="version">v26.12.2</div></div>
     <div class="io-ctrl stack">
       <div class="row">
         <button class="btn btn-primary" id="btn-open">Datei öffnen</button>
@@ -309,6 +332,8 @@ body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef;
         <label><input type="checkbox" id="chk-notes" checked> Notizen</label>
         <label><input type="checkbox" id="chk-deps" checked> Abhängigkeiten</label>
         <label><input type="checkbox" id="chk-curved"> Kurven</label>
+        <label title="Auch zeitliche Bindungen ohne eigenen Zeichenpfeil einblenden"><input type="checkbox" id="chk-timed"> Alle Terminpfeile</label>
+        <label title="Früheste Termine zuerst, getrennt nach Abschnitten und Unterabschnitten"><input type="checkbox" id="chk-chronological"> Chronologisch sortieren</label>
       </div>
       <label><input type="checkbox" id="chk-critical"> Kritischer Pfad <span class="badge">BETA</span></label>
       <label class="threshold">Knapp bis <input type="number" id="slack-limit" min="0" max="3650" value="3" step="1"> Tage Puffer</label>
@@ -371,7 +396,38 @@ body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef;
         </div>
         <label><input type="checkbox" id="search-notes"> In Notizen</label>
         <button id="toggle-summary" aria-expanded="false" aria-controls="overview">Übersicht</button>
+        <button id="btn-edit" class="io-ctrl" aria-controls="edit-tools" aria-pressed="false" aria-keyshortcuts="E" title="Bearbeiten (E) oder mit Umschalt + Klick einen Vorgänger wählen">Bearbeiten <kbd>E</kbd></button>
         <button id="present" class="btn-primary">⛶ Präsentieren</button>
+      </div>
+      <div id="edit-tools" class="io-ctrl" hidden>
+        <div class="toolbar">
+          <label>Beziehung
+            <select id="edit-kind">
+              <option value="EA">EA · Ende → Anfang</option>
+              <option value="AA">AA · Anfang → Anfang</option>
+              <option value="EE">EE · Ende → Ende</option>
+              <option value="AE">AE · Anfang → Ende</option>
+            </select>
+          </label>
+          <label title="Bei Verschiebungen auch nur durch gezeichnete Pfeile verbundene Nachfolger mitnehmen"><input id="edit-with-arrows" type="checkbox" checked> Pfeilziele mitziehen</label>
+          <output id="edit-status"></output>
+          <button id="edit-undo" title="Letzte Änderung zurücknehmen (Strg oder ⌘ + Z)">↶ Rückgängig</button>
+          <button id="edit-discard">Verwerfen…</button>
+          <button id="edit-copy" title="Aktuellen Entwurf als separate .puml-Datei herunterladen">Kopie herunterladen</button>
+          <button id="edit-save" class="btn-primary" title="Geöffnete Datei speichern (Strg oder ⌘ + S)">Speichern</button>
+        </div>
+        <div id="edit-feedback" class="toolbar">
+          <span id="edit-hint" role="status"></span>
+          <button id="edit-remove" class="danger" hidden>Beziehung lösen</button>
+          <button id="edit-only-arrow" hidden>Nur Pfeil löschen</button>
+          <button id="edit-confirm-discard" class="danger" hidden>Entwurf verwerfen</button>
+          <button id="edit-cancel" hidden>Abbrechen</button>
+        </div>
+        <details id="edit-changes" hidden>
+          <summary>Termin- und Quelltextänderungen</summary>
+          <div id="edit-effects"></div>
+          <pre id="edit-diff"></pre>
+        </details>
       </div>
       <div id="overview" hidden></div>
       <div id="inspector" hidden>
@@ -523,7 +579,7 @@ function dateToISO(d) {
 
 // ─── Parser ──────────────────────────────────────────────────────────────────
 
-function parsePlantUML(text) {
+function parsePlantUML(text, editSpans = null) {
   // Jede Anweisung behält ihre physische Zeile, auch wenn ein Kommentar mehrere
   // Zeilen belegt oder ein „then“ mehrere Aufgaben auf einer Zeile verbindet.
   const source = text.split('\n');
@@ -533,7 +589,7 @@ function parsePlantUML(text) {
   let pos = 0, physical = 1, code = '', origins = [];
   for (const match of text.matchAll(/\/'[\s\S]*?'\/|\n|$/g)) {
     const fragment = text.slice(pos, match.index);
-    if (fragment.trim()) origins.push({ offset: code.length, lineNum: physical });
+    if (fragment.trim()) origins.push({ offset: code.length, pos, lineNum: physical });
     code += fragment;
     pos = match.index + match[0].length;
     if (match[0].startsWith('/')) {
@@ -549,7 +605,7 @@ function parsePlantUML(text) {
   const builtinHits = new Set();
   let builtinLine = 0;
   let psAnchor = null;
-  let chained = false;
+  let chained = null;
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i];
     let line = row.code.trim();
@@ -560,7 +616,7 @@ function parsePlantUML(text) {
       const note = [];
       while (++i < lines.length && !/^end\s+note$/i.test(lines[i].code.trim())) note.push(lines[i].code.trim());
       if (i < lines.length) statements.push({ note: note.join('\n'), lineNum });
-      chained = false;
+      chained = null;
       continue;
     }
     if (/%now\s*\(\s*\)/.test(line)) builtinHits.add('%now()');
@@ -568,8 +624,9 @@ function parsePlantUML(text) {
     if (/^!\$\w+\s*=/.test(line)) builtinHits.add('!$var = ...');
     if (builtinHits.size && !builtinLine) builtinLine = lineNum;
 
-    let prefix = chained && line.startsWith('[') ? 'then ' : '';
-    chained = false;
+    const previousThen = chained;
+    let prefix = chained != null && line.startsWith('[') ? 'then ' : '';
+    chained = null;
     if (/^title\b/i.test(line)) {
       statements.push({ line, lineNum });
       continue;
@@ -577,8 +634,11 @@ function parsePlantUML(text) {
     // D+n braucht den Projektbeginn auch dann, wenn er weiter unten steht.
     const ps = line.match(/^Project\s+starts\s+(\d{4}-\d{2}-\d{2})/i);
     if (!psAnchor && ps) psAnchor = parseDate(ps[1]);
-    chained = /(?:^|\s)then$/.test(line);
-    if (chained) line = line.slice(0, -4).trimEnd();
+    if (/(?:^|\s)then$/.test(line)) {
+      const last = row.origins.at(-1);
+      chained = last.pos + row.code.lastIndexOf('then') - last.offset;
+      line = line.slice(0, -4).trimEnd();
+    }
     let cursor = 0;
     for (const part of line.split(/\s+(?=then\s+\[)/)) {
       if (!part) continue;
@@ -588,7 +648,11 @@ function parsePlantUML(text) {
       const origin = row.origins.findLast(o => o.offset <= at);
       // Compound-Duration: Eine Woche entspricht sieben Kalendertagen.
       const normalized = part.replace(/(\d+)\s*weeks?\s+and\s+(\d+)\s*days?/gi, (_, w, d) => (7 * w + Number(d)) + ' days');
-      statements.push({ line: prefix + normalized, lineNum: origin.lineNum });
+      // Für Änderungen den Bereich vor allen Umschreibungen behalten. Nur
+      // zusammenhängende Originalstellen können später ersetzt werden.
+      const span = editSpans && { start:origin.pos + start - origin.offset, part,
+        thenAt:prefix ? previousThen : null, inline:start > row.code.search(/\S/) };
+      statements.push({ line: prefix + normalized, lineNum: origin.lineNum, span });
       prefix = '';
     }
   }
@@ -616,7 +680,7 @@ function parsePlantUML(text) {
   const itemsByTypeAndName = Object.create(null);
   const itemsByNameOrLabel = Object.create(null);
 
-  for (let { line, lineNum, note } of statements) {
+  for (let { line, lineNum, note, span } of statements) {
     if (note !== undefined) {
       if (lastTouchedItem) lastTouchedItem.note = note;
       continue;
@@ -665,6 +729,11 @@ function parsePlantUML(text) {
         }
       }
     }
+    function recordSpan(item) {
+      if (!editSpans) return;
+      if (!editSpans.has(item)) editSpans.set(item,[]);
+      editSpans.get(item).push(span);
+    }
     const push = item => {
       item.sourceLine = lineNum;
       if (item.afterTask) item.afterTaskLine = lineNum;
@@ -700,10 +769,12 @@ function parsePlantUML(text) {
           }
           itemsByNameOrLabel[existing.name] = existing;
           if (existing.label) itemsByNameOrLabel[existing.label] = existing;
+          recordSpan(existing);
           lastTouchedItem = existing;
           return existing;
         }
       }
+      recordSpan(item);
       rawItems.push(item);
       if (item.type === 'task' || item.type === 'milestone') {
         itemsByTypeAndName[item.type + '|' + item.name] = item;
@@ -888,6 +959,13 @@ function parsePlantUML(text) {
     if ((m = line.match(/^\[([^\]]+)\]\s+starts\s+(\d{4}-\d{2}-\d{2})\s+and\s+(?:lasts|requires)\s+(\d+)\s*(days?|weeks?)/i))) {
       lastTaskName = m[1];
       push({ type: 'task', name: m[1], start: parseDate(m[2]), end: null, duration: parseDuration(m[3], m[4]), afterTask: null, note: null }); continue;
+    }
+
+    // Getrennter Starttermin, z. B. nach einer eigenen requires-Zeile.
+    if ((m = line.match(/^\[([^\]]+)\]\s+starts\s+(\d{4}-\d{2}-\d{2})\s*$/i))) {
+      lastTaskName = m[1];
+      push({ type:'task', name:m[1], start:parseDate(m[2]), end:null, duration:null, afterTask:null, note:null });
+      continue;
     }
 
     // Task BACKWARD + END-ANCHOR combined: [Name] starts N (working )? days before [Y]'s start|end and ends at [Y]'s start|end
@@ -1722,6 +1800,36 @@ function groupSameRowOverlays(items) {
   return overlaysByHost;
 }
 
+// Die Daten bleiben in Quellreihenfolge. Für die Ansicht nur vollständige
+// Zeilen im jeweiligen Abschnitt sortieren. Am selben Tag gilt Quellreihenfolge.
+function chronologicalRows(items) {
+  const starts = new Map(), hosts = new Map();
+  for (const it of items) {
+    if (!isNode(it)) continue;
+    const date = it.date || it.start;
+    starts.set(it,date ? Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) : Infinity);
+    hosts.set(it.name,it);
+    if (it.label) hosts.set(it.label,it);
+  }
+  for (const it of items) {
+    const host = it.sameRowAs && hosts.get(it.sameRowAs);
+    if (host) starts.set(host,Math.min(starts.get(host),starts.get(it)));
+  }
+  const ordered = [];
+  let section = [];
+  function flush() {
+    section.sort((a,b) => starts.get(a)-starts.get(b));
+    for (const item of section) ordered.push(item);
+    section = [];
+  }
+  for (const it of items) {
+    if (isNode(it)) section.push(it);
+    else { flush(); ordered.push(it); }
+  }
+  flush();
+  return ordered;
+}
+
 function effectiveLabelW(items) {
   let max = LBL_MIN;
   const overlaysByHost = groupSameRowOverlays(items);
@@ -1883,8 +1991,9 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   // der Section-Header selbst bleibt sichtbar. Items mit `sameRowAs` werden
   // aus dem vertikalen Layout ausgeschlossen und nach dem Pass als Overlay
   // mit der Y-Position ihres Hosts (= Task auf den sie zeigen) eingefügt.
-  const visible = items.filter(item => item.type !== 'dep' &&
+  let visible = items.filter(item => item.type !== 'dep' &&
     (item.type === 'section' || !collapsedSections.has(sections.get(item))));
+  if (parsed.chronological) visible = chronologicalRows(visible);
   let y = hdrH;
   const rows = visible.filter(item => !item.sameRowAs).map(item => {
     const h = item.type === 'section' ? SEC_H : item.type === 'subsection' ? SUB_H : ROW_H;
@@ -2081,6 +2190,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   // ── Rows: Tasks & Milestones ──────────────────────────────────────────────
 
   function openLink(item, tabStop) {
+    if (parsed.editing) return '';
     const href = safeHref(item.link);
     return href ? `<a xlink:href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(item.label || item.name)}"${tabStop ? '' : ' tabindex="-1"'}>` : '';
   }
@@ -2095,7 +2205,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
     // Bei geteilten Zeilen jedem Link seinen eigenen Namen zuordnen. Reicht
     // selbst für gekürzte Einzelnamen der Platz nicht, bleibt das gemeinsame
     // Label mit Volltext und der Link am betreffenden Overlay erreichbar.
-    const split = members.length > 1 && members.some(item => safeHref(item.link)) &&
+    const split = members.length > 1 && (parsed.editing || members.some(item => safeHref(item.link))) &&
       portion >= approxTextW('W…', FS);
     const parts = split ? names : [full];
     const combined = !split && members.length > 1 ? ' data-combined="1"' : '';
@@ -2279,7 +2389,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
       if (!a || !b) continue;
       a.outgoing++;
       b.incoming++;
-      edges.push([a,b]);
+      edges.push([a,b,dep]);
     }
     const minX = labelW + Math.min(2, tlW/2);
     const maxX = labelW + tlW - Math.min(2, tlW/2);
@@ -2359,8 +2469,8 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
       return path;
     }
 
-    for (const [a,b] of edges) {
-      const form = classifyConstraint(b, a.name)?.kind || 'FS';
+    for (const [a,b,dep] of edges) {
+      const form = {AA:'SS',AE:'SF',EA:'FS',EE:'FF'}[dep.kind] || classifyConstraint(b, a.name)?.kind || 'FS';
       const from = port(a, form[0] === 'F' ? 1 : -1, 2);
       const to = port(b, form[1] === 'F' ? 1 : -1, 8);
       const ay = a.barCenterY, by = b.barCenterY;
@@ -2420,8 +2530,13 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
       const isCritEdge = criticalEdges.has(a.name + '→' + b.name);
       const depColor = isCritEdge ? '#c0392b' : '#888';
       const depWidth = isCritEdge ? '1.6' : '1.2';
-      arrows.push(`<g class="dep-arrow" data-from="${esc(a.name)}" data-to="${esc(b.name)}" data-form="${form}">`);
-      arrows.push(`<path d="${path}" fill="none" stroke="${depColor}" stroke-width="${depWidth}" stroke-linejoin="round"/>`);
+      const kind = dep.kind || 'arrow';
+      const description = (kind === 'arrow' ? 'Pfeil' : kind)+' · '+itemName(a)+' → '+itemName(b);
+      const target = parsed.editing ? ` data-kind="${esc(kind)}" tabindex="0" role="button" aria-label="${esc(description)}"` : '';
+      const dash = dep.kind === 'arrow' ? ' stroke-dasharray="5 3"' : '';
+      arrows.push(`<g class="dep-arrow" data-from="${esc(a.name)}" data-to="${esc(b.name)}" data-form="${form}"${target}>`);
+      if (parsed.editing) arrows.push(`<path class="edge-target" d="${path}" fill="none" stroke="transparent" stroke-width="12" opacity="0"/>`);
+      arrows.push(`<path d="${path}" fill="none" stroke="${depColor}" stroke-width="${depWidth}" stroke-linejoin="round"${dash}/>`);
       const [px,py] = points.at(-2);
       const dx = Math.sign(tipX-px), dy = Math.sign(tipY-py);
       const size = Math.min(6, Math.abs(tipX-px)+Math.abs(tipY-py));
@@ -2588,6 +2703,318 @@ function focusEdges(items, graph, key, mode) {
     }
   }
   return items.concat(extra);
+}
+
+// ─── Planbearbeitung ─────────────────────────────────────────────────────────
+// Der Entwurf besteht immer aus dem vollständigen PlantUML-Text. Der Parser
+// liefert beim Bearbeiten zusätzlich die exakten, unveränderten Quellbereiche.
+function editablePlan(text) {
+  const spans = new Map();
+  const p = parsePlantUML(text, spans);
+  const items = resolveItems(p.rawItems, p.closedDates, p.closedWeekdays, p.openOverrides);
+  return {...p, spans, graph:projectGraph(items)};
+}
+
+function editKind(it, end = false) {
+  const anchor = end ? it.endAfterWhat : it.afterWhat;
+  return (anchor === 'start' ? 'A' : 'E') + (end ? 'E' : 'A');
+}
+
+// Pro Anker eine Linie. Ein zusätzlicher Zeichenpfeil für dasselbe Paar
+// lässt sich über diese Linie separat auswählen und entfernen.
+function allRelations(items, graph) {
+  const result = [];
+  for (const it of items) {
+    if (it.type === 'dep') {
+      if (!graph.constraints.get(it.from)?.has(it.to)) result.push({...it,kind:'arrow'});
+      continue;
+    }
+    result.push(it);
+    if (it.afterTask) result.push({type:'dep',from:it.afterTask,to:it.name,kind:editKind(it)});
+    if (it.endAfterTask) result.push({type:'dep',from:it.endAfterTask,to:it.name,kind:editKind(it,true)});
+  }
+  return result;
+}
+
+function editTargets(graph, change) {
+  if (change.action === 'move' && change.withArrows) return focusKeys(graph,change.to,'successors');
+  const keys = new Set([change.to]);
+  for (const name of keys) {
+    for (const next of graph.constraints.get(name) || []) keys.add(next);
+  }
+  return keys;
+}
+
+// Arbeitsabstände und fest gebundene Endpunkte können einzelne Termine
+// anders verschieben. Grundlage ist immer der erneut berechnete Entwurf.
+function moveEffects(before, after, change) {
+  const group = editTargets(before,change), moved = new Set(), exceptions = [];
+  const delta = n => !n ? 'unverändert' : (n>0 ? '+' : '')+n+(Math.abs(n)===1 ? ' Tag' : ' Tage');
+  for (const key of group) {
+    const old = before.nodes.get(key), next = after.nodes.get(key);
+    const a = daysBetween(old.date || old.start,next.date || next.start);
+    const b = daysBetween(old.date || old.end,next.date || next.end);
+    if (a || b) moved.add(key);
+    if (a !== change.days || b !== change.days) {
+      const effect = a === b ? delta(a) : 'Anfang '+delta(a)+', Ende '+delta(b);
+      exceptions.push(itemName(old)+' · '+effect);
+    }
+  }
+  const summary = moved.size+' von '+group.size+' verschoben'+(exceptions.length ? ' · Abweichungen unten' : '');
+  return {total:group.size,moved,exceptions,summary};
+}
+
+function editStatement(text, span) {
+  const {start,part,thenAt,inline} = span;
+  const unsafe = () => { throw new Error('Quellstelle mit Kommentar oder weiterer Anweisung bitte im Texteditor bearbeiten.'); };
+  if (text.slice(start,start+part.length) !== part) unsafe();
+  const header = part.match(/^(?:then\s+)?(\[[^\]]+\](?:\s+as\s+\[[^\]]+\])?\s+)/i);
+  if (!header) unsafe();
+  const rest = part.slice(header[0].length);
+  // Den vorhandenen Wortlaut von Dauer, Alias und Notiz exakt übernehmen.
+  const note = rest.match(/\s+:\s+.+$/)?.[0] || '';
+  const body = rest.slice(0,rest.length-note.length);
+  const duration = body.match(/(?:^|\s+and\s+)((?:lasts|requires)\s+\d+\s*(?:weeks?(?:\s+and\s+\d+\s*days?)?|days?))(?=\s+and\s+|$)/i)?.[1];
+  const timing = duration === body ? '' : duration && body.startsWith(duration)
+    ? body.slice(duration.length).replace(/^\s+and\s+/i,'')
+    : duration ? body.slice(0,-duration.length).replace(/\s+and\s+$/i,'') : body;
+  // Nur vollständig verstandene Zeitangaben ersetzen. Ein vom Leser
+  // tolerierter, unbekannter Rest darf beim Schreiben nie verschwinden.
+  const date = /^(?:starts|ends|happens)\s+(?:\d{4}-\d\d-\d\d|D\+\d+)(?:\s+and\s+ends\s+(?:\d{4}-\d\d-\d\d|D\+\d+))?$/i;
+  const binding = /^(?:starts|ends|happens)\s+(?:at\s+\[[^\]]+\]'s\s+(?:start|end)(?:\s*[+-]\s*\d+\s+(?:working\s+)?(?:days?|weeks?))?|(?:on\s+)?\d+\s+(?:working\s+)?(?:days?|weeks?)\s+(?:after|before)\s+\[[^\]]+\]'s\s+(?:start|end))(?:\s+and\s+ends\s+(?:at\s+\[[^\]]+\]'s\s+(?:start|end)|\d{4}-\d\d-\d\d|D\+\d+))?$/i;
+  if (timing && !date.test(timing) && !binding.test(timing) && !/^occurs\s+from\s+\[[^\]]+\]\s+to\s+\[[^\]]+\]$/i.test(timing)) unsafe();
+  return {body, duration, timing, replace(value, patches, eol) {
+    if (value === null) {
+      if (note || thenAt != null || inline) unsafe();
+      patches.push({start,end:start+part.length,value:''});
+      return;
+    }
+    if (thenAt != null) {
+      if (text.slice(thenAt,thenAt+4) !== 'then') unsafe();
+      patches.push({start:thenAt,end:thenAt+4,value:''});
+    }
+    patches.push({start,end:start+part.length,value:(inline ? eol : '')+header[1]+value+note});
+  }};
+}
+
+function editPlan(text, change, preview) {
+  const {action,from,to,kind,days} = change;
+  const plan = editablePlan(text);
+  const {graph,spans} = plan;
+  const item = graph.nodes.get(to);
+  const predecessor = graph.nodes.get(from);
+  if (plan.rawItems.filter(isNode).length !== graph.nodes.size)
+    throw new Error('Nicht alle Vorgänge haben eindeutige Namen. Bitte zuerst die Quelle prüfen.');
+  const eol = text.match(/\r?\n/)?.[0] || '\n';
+  const startOf = it => it.date || it.start;
+  const endOf = it => it.date || it.end;
+  const valid = it => it && !it.parseError && startOf(it) && endOf(it) && endOf(it) >= startOf(it);
+  if (!valid(item) || (action !== 'move' && !valid(predecessor)))
+    throw new Error('Ein Vorgang fehlt oder sein Termin ist unbekannt.');
+  const group = editTargets(graph,change);
+  const roots = new Set([to]);
+  if (action === 'unlink' && kind === 'arrow') {
+    const dep = plan.rawItems.find(it => it.type === 'dep' && it.from === from && it.to === to);
+    const span = dep && spans.get(dep)[0];
+    if (!span || !/^\[[^\]]+\]\s*->\s*\[[^\]]+\]$/.test(span.part) ||
+        text.slice(span.start,span.start+span.part.length) !== span.part)
+      throw new Error('Dieser Pfeil hat keine eindeutige Quellzeile.');
+    let left = span.start, right = left + span.part.length;
+    const lineStart = text.lastIndexOf('\n',left-1)+1;
+    const next = text.indexOf('\n',right);
+    if (/^[ \t]*$/.test(text.slice(lineStart,left)) && !text.slice(right,next < 0 ? text.length : next).trim()) {
+      left = lineStart;
+      right = next < 0 ? text.length : next+1;
+      if (next < 0 && left) left -= text[left-2] === '\r' ? 2 : 1;
+    }
+    return validate(text.slice(0,left) + text.slice(right));
+  }
+  if (action === 'link') {
+    if (from === to) throw new Error('Ein Vorgang kann nicht von sich selbst abhängen.');
+    if (item.afterTask || item.endAfterTask)
+      throw new Error('„'+itemName(item)+'“ ist bereits gebunden. Bitte zuerst die bestehende Beziehung lösen.');
+    if (focusKeys(graph,to,'successors').has(from))
+      throw new Error('Diese Verbindung würde einen Zyklus erzeugen.');
+  }
+  if (action === 'move') {
+    if (!Number.isInteger(days) || Math.abs(days) > MAX_SPAN_DAYS)
+      throw new Error('Bitte eine ganze Zahl von Tagen im zulässigen Bereich wählen.');
+    if (!days) return text;
+  } else if (!['link','unlink'].includes(action) || !['EA','AA','EE','AE'].includes(kind)) {
+    throw new Error('Unbekannte Beziehung.');
+  }
+  // Jede zeitlich eigenständige Teilkette genau einmal verschieben. Auch
+  // hinter mehreren Zeichenpfeilen bestimmt der Resolver alle Folgetermine.
+  if (action === 'move' && change.withArrows) {
+    for (const key of group) {
+      const node = graph.nodes.get(key);
+      if (!group.has(node.afterTask) && !group.has(node.endAfterTask)) roots.add(key);
+    }
+  }
+  const patches = [];
+  for (const key of roots) {
+    const node = graph.nodes.get(key);
+    if (!valid(node)) throw new Error('Unbekannter Termin für „'+itemName(node)+'“.');
+    try { rewrite(node); }
+    catch (e) { throw new Error('„'+itemName(node)+'“ · '+e.message); }
+  }
+  let cursor = 0, nextText = '';
+  for (const patch of patches.sort((a,b) => a.start-b.start)) {
+    if (patch.start < cursor) throw new Error('Überlappende Anweisungen. Bitte die Quelle prüfen.');
+    nextText += text.slice(cursor,patch.start)+patch.value;
+    cursor = patch.end;
+  }
+  return validate(nextText+text.slice(cursor));
+
+  function rewrite(item) {
+    const milestone = item.type === 'milestone';
+    const sources = spans.get(item).map(span => editStatement(text,span));
+    const split = sources.length === 2 && sources.filter(s => s.duration && !s.timing).length === 1;
+    const s = split ? sources.find(s => s.timing && !s.duration) : sources[0];
+    if (!s || (sources.length > 1 && !split)) throw new Error('Mehrere Terminangaben bitte im Texteditor bearbeiten.');
+    const anchoredBoth = item.afterTask && item.endAfterTask;
+    const fixedEnd = s.timing.match(/\s+and\s+ends\s+(\d{4}-\d\d-\d\d|D\+\d+)$/i);
+    const spanDays = daysBetween(startOf(item),endOf(item));
+    const n = fixedEnd || anchoredBoth ? spanDays : item.duration;
+    const unit = count => count === 1 ? ' day' : ' days';
+    const duration = split ? '' : s.duration || 'requires '+n+unit(n);
+    const withDuration = clause => duration ? clause+' and '+duration : clause;
+    function absolute(date, previous) {
+      const offset = plan.projectStart && daysBetween(plan.projectStart,date);
+      if (/^D\+/.test(previous) && offset != null && offset >= 0) return 'D+'+offset;
+      if (date.getFullYear() < 1000 || date.getFullYear() > 9999) throw new Error('Das Datum liegt außerhalb des zulässigen Bereichs.');
+      return dateToISO(date);
+    }
+    function fixedStart(date) {
+      const day = absolute(date);
+      if (milestone) return 'happens '+day;
+      if (fixedEnd || anchoredBoth) return 'starts '+day+' and ends '+absolute(addDays(item.end,-1));
+      return withDuration('starts '+day);
+    }
+    let body;
+    if (action === 'link') {
+      const anchor = '['+from+"]'s "+(kind[0] === 'A' ? 'start' : 'end');
+      if (milestone) {
+        if (kind !== 'EA') throw new Error('Ein Meilenstein hat nur einen Zeitpunkt. Bitte EA für den Anschluss an ein Ende wählen.');
+        body = 'happens at '+anchor;
+      } else if (kind[1] === 'A') {
+        body = withDuration('starts at '+anchor);
+      } else {
+        // Endanker stehen unmittelbar hinter der Dauer. Eine separate
+        // bisherige Datumsangabe darf diese Bindung nicht verdecken.
+        if (split) {
+          const term = sources.find(source => source.duration);
+          term.replace(term.duration+' and ends at '+anchor,patches,eol);
+          s.replace(null,patches,eol);
+          return;
+        }
+        body = duration+' and ends at '+anchor;
+      }
+    } else if (action === 'unlink') {
+      const end = kind[1] === 'E';
+      if ((end ? item.endAfterTask : item.afterTask) !== from || editKind(item,end) !== kind)
+        throw new Error('Diese Beziehung besteht nicht mehr.');
+      if (anchoredBoth) {
+        if (end) body = "starts at ["+item.afterTask+"]'s "+(item.afterWhat === 'start' ? 'start' : 'end')+
+          ' and ends '+absolute(addDays(item.end,-1));
+        else body = duration+" and ends at ["+item.endAfterTask+"]'s "+(item.endAfterWhat === 'start' ? 'start' : 'end');
+        // Bei „starts … before … and ends at …“ hält eine Dauer das alte
+        // Zeitfenster fest, ohne die relative Startbedingung umzuschreiben.
+        if (end && item.offset) body = withDuration(s.timing.replace(/\s+and\s+ends\s+at\s+.+$/i,''));
+      } else if (end && !split) {
+        body = 'ends '+absolute(addDays(item.end,-1))+' and '+duration;
+      } else body = fixedStart(startOf(item));
+    } else if (item.afterTask || item.endAfterTask) {
+      body = shiftedBinding();
+    } else if (!s.timing) {
+      body = fixedStart(addDays(startOf(item),days));
+    } else {
+      // Nur Datumstoken ändern, einschließlich relativer D+n-Notation.
+      body = s.body.replace(/(\b(?:starts|happens|ends)\s+)(D\+\d+|\d{4}-\d\d-\d\d)/gi, (_,verb,old) => {
+        const current = /^ends/i.test(verb) ? addDays(item.end,-1) : startOf(item);
+        return verb+absolute(addDays(current,days),old);
+      });
+    }
+    s.replace(body,patches,eol);
+
+    function shiftedBinding() {
+      const blocked = () => { throw new Error('Dieser Abstand lässt sich in PlantUML nicht sicher ausdrücken. Bitte die Bindung zuerst lösen.'); };
+      if (item.endAfterTask) blocked();
+      const pred = graph.nodes.get(item.afterTask);
+      const aa = item.afterWhat === 'start';
+      const pivot = aa ? startOf(pred) : endOf(pred);
+      const wanted = addDays(startOf(item),days);
+      let offset = daysBetween(pivot,wanted);
+      const ref = '['+pred.name+"]'s "+(aa ? 'start' : 'end');
+      // Bei einem festen Ende darf ein geänderter Abstand nicht dazu
+      // führen, dass der Leser nur den Anfang der Anweisung übernimmt.
+      if ((fixedEnd && offset) || Math.abs(offset) > MAX_SPAN_DAYS) blocked();
+      let clause;
+      if (!offset) {
+        if (milestone && aa) blocked();
+        clause = (milestone ? 'happens' : 'starts')+' at '+ref;
+      } else if (!aa && offset > 0) {
+        if (item.offsetWorkDays) {
+          if (milestone) blocked();
+          let working = 0;
+          for (let d=1; d<=offset; d++) {
+            if (!isClosedDay(addDays(pivot,d),plan.closedDates,plan.closedWeekdays,plan.openOverrides)) working++;
+          }
+          if (!working || daysBetween(addWorkDays(pivot,working,plan.closedDates,plan.closedWeekdays,plan.openOverrides),wanted))
+            throw new Error('Der gewählte Tag ist geschlossen. Bitte einen Arbeitstag wählen.');
+          offset = working;
+        }
+        clause = (milestone ? 'happens on ' : 'starts ')+offset+(item.offsetWorkDays ? ' working' : '')+unit(offset)+' after '+ref;
+      } else if (aa && offset < 0 && !milestone && !item.offsetWorkDays) {
+        clause = 'starts '+(-offset)+unit(-offset)+' before '+ref;
+      } else blocked();
+      if (milestone || split) return clause;
+      if (fixedEnd) return clause+' and ends '+absolute(addDays(item.end,days-1),fixedEnd[1]);
+      return withDuration(clause);
+    }
+  }
+
+  function validate(nextText) {
+    const next = editablePlan(nextText), nodes = next.graph.nodes;
+    const result = nodes.get(to);
+    const fail = () => { throw new Error('Änderung nicht eindeutig darstellbar. Die Quelle bleibt unverändert.'); };
+    if (next.parseWarnings.length > plan.parseWarnings.length || next.graph.nodes.size !== graph.nodes.size ||
+        nextText === text || !valid(result)) fail();
+    for (const [key,old] of graph.nodes) {
+      const now = nodes.get(key);
+      if (!now || ['label','type','note','barColor','textColor','link','pct','sameRowAs'].some(k => old[k] !== now[k])) fail();
+      if (!roots.has(key) && ['afterTask','endAfterTask','afterWhat','endAfterWhat','offset','endOffset','duration'].some(k => old[k] !== now[k])) fail();
+      if (group.has(key) && (!valid(old) || !valid(now) || (now.type === 'task' && now.end <= now.start))) fail();
+      if (!group.has(key) || action === 'unlink') {
+        for (const k of ['start','end','date']) {
+          if (!!old[k] !== !!now[k] || (old[k] && daysBetween(old[k],now[k]))) fail();
+        }
+      }
+    }
+    if (action === 'move') {
+      for (const key of roots) {
+        const old = graph.nodes.get(key), now = nodes.get(key);
+        if (daysBetween(startOf(old),startOf(now)) !== days || old.duration !== now.duration ||
+            (!old.pauses && !old.pauseWeekdays && daysBetween(endOf(old),endOf(now)) !== days) ||
+            old.afterTask !== now.afterTask ||
+            old.endAfterTask !== now.endAfterTask || editKind(old) !== editKind(now)) fail();
+      }
+    }
+    if (action === 'link') {
+      const end = kind[1] === 'E';
+      const anchor = kind[0] === 'A' ? startOf(predecessor) : endOf(predecessor);
+      if (editKind(result,end) !== kind || (end ? result.endAfterTask : result.afterTask) !== from ||
+          daysBetween(anchor,end ? endOf(result) : startOf(result))) fail();
+    }
+    if (action === 'unlink' && kind !== 'arrow') {
+      const end = kind[1] === 'E';
+      if (end ? result.endAfterTask : result.afterTask) fail();
+      const keep = end ? ['afterTask','afterWhat','offset','offsetWorkDays'] : ['endAfterTask','endAfterWhat','endOffset'];
+      if (keep.some(k => (item[k] || null) !== (result[k] || null))) fail();
+    }
+    preview?.(next);
+    return nextText;
+  }
 }
 
 function findItems(items,query,notes) {
@@ -2948,11 +3375,13 @@ function setDateInputs(s, e) {
 
 // Beim Dateiwechsel oder nach einem Fehler kann noch die vorige Grafik sichtbar sein.
 // Für die Ausgabe müssen Quelle und Grafik wieder denselben Stand haben.
+let editor = null;
 let sourceReady = false;
 let exportReady = false;
 function syncExports(enabled = exportReady) {
   exportReady = enabled;
-  for (const button of document.querySelectorAll('[data-export]')) button.disabled = pendingLoad || !enabled;
+  for (const button of document.querySelectorAll('[data-export]')) button.disabled = pendingLoad || !enabled || !!editor?.preview;
+  byId('btn-edit').disabled = pendingLoad || !enabled || !!editor?.saving;
 }
 
 function render() {
@@ -2983,16 +3412,20 @@ function render() {
   try {
     const showMS    = document.getElementById('chk-milestones').checked;
     const showNotes = document.getElementById('chk-notes').checked;
-    const showDeps  = document.getElementById('chk-deps').checked;
+    const showDeps  = !!editor || document.getElementById('chk-deps').checked;
     const showCurved = document.getElementById('chk-curved').checked;
     const showCrit  = document.getElementById('chk-critical').checked;
     const selected = selection.results[selection.index];
     const focus = byId('focus-mode').value;
-    let items = state.parsed.rawItems;
+    const plan = editor?.preview || state.parsed;
+    const graph = plan.graph || state.graph;
+    let items = plan.rawItems;
     if (!showMS) items = items.filter(it => it.type !== 'milestone');
-    if (showDeps && selected && isNode(selected) && focus !== 'none')
+    if (showDeps && (editor || byId('chk-timed').checked)) items = allRelations(items,graph);
+    else if (showDeps && selected && isNode(selected) && focus !== 'none')
       items = focusEdges(items,state.graph,selected.name,focus);
-    const parsedView = {...state.parsed, rawItems:items, graph:state.graph};
+    const parsedView = {...plan, rawItems:items, graph, editing:!!editor,
+      chronological:byId('chk-chronological').checked};
     const cn = showCrit ? state.cp.criticalNodes : new Set();
     const ce = showCrit ? state.cp.criticalEdges : new Set();
     svg = buildSVG(parsedView, state.wStart, viewEnd, state.ppd,
@@ -3078,6 +3511,7 @@ function render() {
   }
 
   if (chartSvg && (selection.saved || !byId('overview').hidden)) paintSelection();
+  if (editor) paintEdit();
   syncExports(sourceReady && !!chartSvg);
   const days = daysBetween(state.wStart, viewEnd);
   const bandLabel = ({year:"Jahr",quarter:"Quartal",month:"Monat",kw:"KW",week:"Woche",day:"Tag",projectday:"Projekttag"})[getBands(state.ppd, days, state.parsed?.projectStart?.getFullYear()===1900).bands.at(-1)];
@@ -3808,7 +4242,7 @@ let EMBEDDED_SOURCE = null;
 let EMBEDDED_VIEW = null;
 
 // Offline-Demo, auf Gleichheit mit example.puml geprüft.
-const DEMO_SOURCE = "@startgantt name\ntitle Auth Refactor Sprint — Q2 2026\n\n' --- Project frame ---\nProject starts 2026-05-18\n\nsaturday are closed\nsunday are closed\n2026-05-25 is closed\n2026-06-22 to 2026-06-24 are closed\n2026-06-23 is open\n\n/' Block comment:\n   This example exercises the full subset of PlantUML Gantt syntax\n   supported by the renderer. Parallel streams converge at QA. '/\n\n-- Discovery --\n[Stakeholder workshop] as [workshop] lasts 2 days\n[Tech spec] as [spec] starts at [workshop]'s end and lasts 4 days\n[Vendor briefing] as [vend] starts 2026-05-21 and requires 1 week and 4 days\nnote bottom\nSpec review with architects.\nConfirm API contract before implementation starts.\nend note\n\n-- Implementation [2] --\n[API endpoints]    as [api]    starts at [spec]'s end - 2 days and lasts 21 days\n[Auth middleware]  as [middle] starts at [spec]'s end and lasts 5 days\n[Frontend wiring]  as [fe]     starts at [api]'s end and lasts 6 days\n[Migration script] as [mig]    starts at [api]'s start + 2 working days and lasts 4 days\n[Security audit]   as [sec]    starts at [middle]'s end + 1 working day and lasts 3 days\n[Hardening window] as [hw]     starts 2026-06-22 and ends 2026-06-26\n[Doc draft]        as [doc]    starts at [api]'s end and ends 2026-07-03\n\n' --- pauses on (task gets paused on specific date and/or weekday) ---\n[doc] pauses on 2026-06-25\n[doc] pauses on monday\n\n-- QA & Release --\n[QA sweep]     as [qa]     starts 1 working day after [fe]'s end and lasts 3 days\n[Bug buffer]   as [bugs]   starts at [qa]'s end and lasts 2 days then [Production deploy] lasts 1 days\n[Release tag]                happens at [Production deploy]'s end\n[Post-release monitoring] as [post] happens on 3 days after [Release tag]'s end\n\n-- Reference forms --\n' --- D+n relative Tagesnotation (Doku-Standard: D+0 = Project starts) ---\n[Spike T+0]    as [spike0]   starts D+0 and lasts 2 days\n[Spike T+10]   as [spike10]  starts D+10 and lasts 1 day\n[Wrap-up]      as [wrap]     ends D+50 and requires 2 days\n\n' --- ends DATE standalone und ends DATE + requires ---\n[Audit deadline] ends 2026-07-15\n[Compliance review] ends 2026-07-20 and requires 4 days\n\n' --- occurs from [M1] to [M2] (Task-Span zwischen Milestones) ---\n[Project lifespan] occurs from [Kick-off] to [Release tag]\n\n' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---\n[Parallel A] starts 2026-06-15 and lasts 3 days\n[Parallel B] starts 2026-06-25 and lasts 2 days\n[Parallel B] displays on same row as [Parallel A]\n[Side note] happens 2026-07-05\n[Side note] displays on same row as [Audit deadline]\n\n' --- Simplified task succession: then am Zeilenende ---\n[Phase one] requires 3 days then\n[Phase two] requires 2 days then\n[Phase three] requires 1 day\n\n' --- Backward constraints (starts N (working) days before) ---\n[Pre-flight check] starts 2 days before [workshop]'s start\n[Vendor handover] starts 3 working days before [spec]'s end and lasts 1 day\n[Mirror window] starts 1 day before [api]'s start and ends at [api]'s end\n\n' --- end-anchor: requires N and ends at [Y]'s end ---\n[Sync with api] requires 3 days and ends at [api]'s end\n\n' --- Milestones (absolute / pivot variants + backward) ---\n[Demo anchor] happens 2026-05-15\n[Kick-off]    happens 2026-05-18\n[QA gate]     happens at [qa]'s start\n[Bug-bash]    happens at [Production deploy]'s end + 2 days\n[Pre-kickoff] happens on 5 days before [Kick-off]'s start\n[Heads-up]    happens on 2 working days before [workshop]'s start\n\n' --- Visual dependency arrows (no date change) ---\n[workshop] -> [spec]\n[workshop] -> [vend]\n[spec] -> [api]\n[spec] -> [middle]\n[api] -> [fe]\n[api] -> [mig]\n[middle] -> [sec]\n[fe] -> [qa]\n[middle] -> [qa]\n[mig] -> [qa]\n[qa] -> [bugs]\n[bugs] -> [Production deploy]\n[fe] -> [hw]\n[hw] -> [Release tag]\n\n' --- Reference-Forms-Demos an Demo-Anchor hängen (soft arrows, kein Datums-Shift) ---\n[Demo anchor] -> [Kick-off]\n[Demo anchor] -> [spike0]\n[Demo anchor] -> [spike10]\n[Demo anchor] -> [wrap]\n[Demo anchor] -> [Audit deadline]\n[Demo anchor] -> [Compliance review]\n[Demo anchor] -> [Parallel A]\n[Demo anchor] -> [Parallel B]\n[Demo anchor] -> [Side note]\n\n' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.\n' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.\n' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.\n' --- Status modifiers ---\n[workshop] is 100% completed\n[spec] is 100% completed\n[api] is 60% completed\n[middle] is 40% completed\n[fe] is 20% completed\n[mig] is 50% completed\n\n' --- Highlights ---\n[Release tag] is colored in #c0392b/white\n[post] is colored in #2ecc71/white\n[workshop] is colored in #95a5a6/white\n[hw] is colored in #f39c12/white\n\n' --- Hyperlinks ---\n[spec] links to [[https://github.com/jcmx9/plantuml-renderer]]\n[Release tag] links to [[https://github.com/jcmx9/plantuml-renderer/releases]]\n@endgantt\n";
+const DEMO_SOURCE = "@startgantt name\ntitle Auth Refactor Sprint — Q2 2026\n\n' --- Project frame ---\nProject starts 2026-05-18\n\nsaturday are closed\nsunday are closed\n2026-05-25 is closed\n2026-06-22 to 2026-06-24 are closed\n2026-06-23 is open\n\n/' Block comment:\n   This example exercises the full subset of PlantUML Gantt syntax\n   supported by the renderer. Parallel streams converge at QA. '/\n\n-- Discovery --\n[Stakeholder workshop] as [workshop] lasts 2 days\n[Tech spec] as [spec] starts at [workshop]'s end and lasts 4 days\n[Vendor briefing] as [vend] starts 2026-05-21 and requires 1 week and 4 days\nnote bottom\nSpec review with architects.\nConfirm API contract before implementation starts.\nend note\n\n-- Implementation [2] --\n[API endpoints]    as [api]    starts at [spec]'s end - 2 days and lasts 21 days\n[Auth middleware]  as [middle] starts at [spec]'s end and lasts 5 days\n[Frontend wiring]  as [fe]     starts at [api]'s end and lasts 6 days\n[Migration script] as [mig]    starts at [api]'s start + 2 working days and lasts 4 days\n[Security audit]   as [sec]    starts at [middle]'s end + 1 working day and lasts 3 days\n[Hardening window] as [hw]     starts 2026-06-22 and ends 2026-06-26\n[Doc draft]        as [doc]    starts at [api]'s end and ends 2026-07-03\n\n' --- pauses on (task gets paused on specific date and/or weekday) ---\n[doc] pauses on 2026-06-25\n[doc] pauses on monday\n\n-- QA & Release --\n[QA sweep]     as [qa]     starts 1 working day after [fe]'s end and lasts 3 days\n[Bug buffer]   as [bugs]   starts at [qa]'s end and lasts 2 days then [Production deploy] lasts 1 days\n[Release tag]                happens at [Production deploy]'s end\n[Post-release monitoring] as [post] happens on 3 days after [Release tag]'s end\n\n-- Reference forms --\n' --- D+n relative Tagesnotation (Doku-Standard: D+0 = Project starts) ---\n[Spike T+0]    as [spike0]   starts D+0 and lasts 2 days\n[Spike T+10]   as [spike10]  starts D+10 and lasts 1 day\n[Wrap-up]      as [wrap]     ends D+50 and requires 2 days\n\n' --- ends DATE standalone und ends DATE + requires ---\n[Audit deadline] ends 2026-07-15\n[Compliance review] ends 2026-07-20 and requires 4 days\n\n' --- occurs from [M1] to [M2] (Task-Span zwischen Milestones) ---\n[Project lifespan] occurs from [Kick-off] to [Release tag]\n\n' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---\n[Parallel A] requires 3 days\n[Parallel A] starts 2026-06-15\n[Parallel B] starts 2026-06-25 and lasts 2 days\n[Parallel B] displays on same row as [Parallel A]\n[Side note] happens 2026-07-05\n[Side note] displays on same row as [Audit deadline]\n\n' --- Simplified task succession: then am Zeilenende ---\n[Phase one] requires 3 days then\n[Phase two] requires 2 days then\n[Phase three] requires 1 day\n\n' --- Backward constraints (starts N (working) days before) ---\n[Pre-flight check] starts 2 days before [workshop]'s start\n[Vendor handover] starts 3 working days before [spec]'s end and lasts 1 day\n[Mirror window] starts 1 day before [api]'s start and ends at [api]'s end\n\n' --- end-anchor: requires N and ends at [Y]'s end ---\n[Sync with api] requires 3 days and ends at [api]'s end\n\n' --- Milestones (absolute / pivot variants + backward) ---\n[Demo anchor] happens 2026-05-15\n[Kick-off]    happens 2026-05-18\n[QA gate]     happens at [qa]'s start\n[Bug-bash]    happens at [Production deploy]'s end + 2 days\n[Pre-kickoff] happens on 5 days before [Kick-off]'s start\n[Heads-up]    happens on 2 working days before [workshop]'s start\n\n' --- Visual dependency arrows (no date change) ---\n[workshop] -> [spec]\n[workshop] -> [vend]\n[spec] -> [api]\n[spec] -> [middle]\n[api] -> [fe]\n[api] -> [mig]\n[middle] -> [sec]\n[fe] -> [qa]\n[middle] -> [qa]\n[mig] -> [qa]\n[qa] -> [bugs]\n[bugs] -> [Production deploy]\n[fe] -> [hw]\n[hw] -> [Release tag]\n\n' --- Reference-Forms-Demos an Demo-Anchor hängen (soft arrows, kein Datums-Shift) ---\n[Demo anchor] -> [Kick-off]\n[Demo anchor] -> [spike0]\n[Demo anchor] -> [spike10]\n[Demo anchor] -> [wrap]\n[Demo anchor] -> [Audit deadline]\n[Demo anchor] -> [Compliance review]\n[Demo anchor] -> [Parallel A]\n[Demo anchor] -> [Parallel B]\n[Demo anchor] -> [Side note]\n\n' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.\n' Bearbeiten testen: E drücken, EA wählen, erst Spike T+0, dann Spike T+10 anklicken.\n' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.\n' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.\n' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.\n' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.\n' --- Status modifiers ---\n[workshop] is 100% completed\n[spec] is 100% completed\n[api] is 60% completed\n[middle] is 40% completed\n[fe] is 20% completed\n[mig] is 50% completed\n\n' --- Highlights ---\n[Release tag] is colored in #c0392b/white\n[post] is colored in #2ecc71/white\n[workshop] is colored in #95a5a6/white\n[hw] is colored in #f39c12/white\n\n' --- Hyperlinks ---\n[spec] links to [[https://github.com/jcmx9/plantuml-renderer]]\n[Release tag] links to [[https://github.com/jcmx9/plantuml-renderer/releases]]\n@endgantt\n";
 
 let dirHandle = null;
 let currentFileHandle = null;
@@ -3822,6 +4256,7 @@ let pendingLoad = false;
 // Die Reihenfolge zählt ab der Benutzeraktion, auch wenn erst eine Freigabe
 // oder ein Handle benötigt wird. Nur die jüngste Auswahl darf die UI ändern.
 async function fileAction(action) {
+  if (editor) return false;
   const seq = ++loadSequence;
   pendingLoad = true;
   syncExports();
@@ -3842,10 +4277,11 @@ async function fileAction(action) {
 function updateFileStatus() {
   const handle = currentFileHandle;
   const live = !!handle && !handle.snapshot;
-  byId('btn-reload').disabled = !live;
-  byId('chk-autoreload').disabled = !live;
+  byId('btn-reload').disabled = !live || !!editor;
+  byId('chk-autoreload').disabled = !live || !!editor;
   if (!handle) return;
-  const status = !live ? 'Momentaufnahme' : byId('chk-autoreload').checked ? 'Auto-Reload aktiv' : 'Auto-Reload aus';
+  const status = !live ? 'Momentaufnahme' : editor ? 'Auto-Reload pausiert' :
+    byId('chk-autoreload').checked ? 'Auto-Reload aktiv' : 'Auto-Reload aus';
   const field = byId('file-status'), text = handle.name + ' · ' + status;
   // Die Live-Region beim regelmäßigen Prüfen nur bei Änderungen aktualisieren.
   if (field.textContent !== text) field.textContent = text;
@@ -3860,6 +4296,7 @@ function rememberFile(handle) {
 }
 
 function loadSnapshot(name,text) {
+  if (editor) return;
   loadSequence++;
   pendingLoad = false;
   currentFileHandle = { name, snapshot:true };
@@ -3889,7 +4326,7 @@ async function readFile(seq, handle, file, origin) {
   try {
     if (handle) file = await handle.getFile();
     if (seq !== loadSequence) return false;
-    text = await file.text();
+    text = await readPlanFile(file);
   } catch (e) {
     if (seq !== loadSequence) return false;
     if (origin === 'folder') byId('file-select').value = '';
@@ -3964,29 +4401,32 @@ function initFiles() {
   document.addEventListener('dragleave', e => {
     if (!e.relatedTarget) document.body.classList.remove('dropping');
   });
-  document.addEventListener('drop', e => fileAction(async seq => {
+  document.addEventListener('drop', e => {
     e.preventDefault();
     document.body.classList.remove('dropping');
-    const files = e.dataTransfer.files;
-    if (files.length !== 1) return showWarnings([], 'Bitte genau eine .puml-Datei ablegen.');
-    const file = files[0];
-    const handle = await e.dataTransfer.items[0]?.getAsFileSystemHandle?.().catch(() => null);
-    return readFile(seq,handle,file,'single');
-  }));
+    if (editor) return editFeedback('Bitte den Editiermodus vor dem Dateiwechsel beenden.');
+    return fileAction(async seq => {
+      const files = e.dataTransfer.files;
+      if (files.length !== 1) return showWarnings([], 'Bitte genau eine .puml-Datei ablegen.');
+      const file = files[0];
+      const handle = await e.dataTransfer.items[0]?.getAsFileSystemHandle?.().catch(() => null);
+      return readFile(seq,handle,file,'single');
+    });
+  });
 }
 
 let pollSequence = null;
 async function pollCurrentFile() {
   const handle = currentFileHandle;
   const seq = loadSequence;
-  if (!handle || handle.snapshot || pendingLoad || pollSequence === seq) return;
+  if (!handle || handle.snapshot || pendingLoad || pollSequence === seq || editor) return;
   const stillCurrent = () => seq === loadSequence && handle === currentFileHandle && byId('chk-autoreload').checked;
   pollSequence = seq;
   try {
     const file = await handle.getFile();
     if (!stillCurrent()) return;
     if (file.lastModified === lastModified) return updateFileStatus();
-    const text = await file.text();
+    const text = await readPlanFile(file);
     if (!stillCurrent()) return;
     lastModified = file.lastModified;
     processInput(text);
@@ -4102,7 +4542,7 @@ function prefsFileName() {
 
 // Persistenz für UI-Einstellungen. Verzeichnis-Handle ist bereits in IndexedDB,
 // die letzte Datei in localStorage (gantt-lastFile). Hier kommen die Toggles + UI-State dazu.
-const PREF_KEYS = ['chk-autoreload', 'chk-milestones', 'chk-notes', 'chk-deps', 'chk-curved', 'chk-critical'];
+const PREF_KEYS = ['chk-autoreload', 'chk-milestones', 'chk-notes', 'chk-deps', 'chk-timed', 'chk-chronological', 'chk-curved', 'chk-critical'];
 function loadPrefs() {
   try {
     const raw = lsGet('gantt-prefs');
@@ -4124,7 +4564,10 @@ function savePrefs() {
   // Globale Prefs (UI-Toggles + Splitter + fitMode)
   try {
     const p = {};
-    for (const k of PREF_KEYS) { const el = document.getElementById(k); if (el) p[k] = el.checked; }
+    for (const k of PREF_KEYS) {
+      const el = document.getElementById(k);
+      if (el) p[k] = editor?.priorChecks[k] ?? el.checked;
+    }
     p.fitMode = !!(selection.saved || state).fitMode;
     p.layout = state.layout;
     p.slackLimit = state.slackLimit;
@@ -4200,6 +4643,401 @@ function endPresentation(redraw = true) {
   if (redraw) byId('present').focus({preventScroll:true});
 }
 
+// ─── Lokaler Entwurf ─────────────────────────────────────────────────────────
+function editDirty() {
+  return !!editor && editor.base !== state.rawText;
+}
+
+function editHelp() {
+  return 'Vorgänger, dann Nachfolger anklicken · Balken oder Raute ziehen · Pfeil zum Lösen auswählen';
+}
+
+function paintEdit() {
+  const {first,edge,drag} = editor;
+  const wrap = byId('svg-wrap');
+  wrap.classList.toggle('moving',!!drag?.active);
+  for (const el of wrap.querySelectorAll('[data-key],[data-row],.dep-arrow')) {
+    const {key,row,from,to,kind} = el.dataset;
+    const matches = kind ? edge && edge.from === from && edge.to === to && edge.kind === kind
+      : first != null && first === (key ?? row);
+    el.classList.toggle('edit-first',!!matches);
+    el.classList.toggle('moving-item',!!drag?.moved?.has(key));
+  }
+}
+
+function editFeedback(message) {
+  const {edge,discard,saving,first} = editor;
+  const dirty = editDirty(), busy = saving || !!editor.drag?.active;
+  const writable = typeof editor.handle?.createWritable === 'function';
+  const status = byId('edit-status');
+  status.textContent = saving ? 'Speichert …' : dirty ? '● Ungespeichert' : 'Keine offenen Änderungen';
+  status.classList.toggle('dirty',dirty);
+  byId('edit-hint').textContent = message || editHelp();
+  byId('edit-remove').hidden = !edge;
+  byId('edit-remove').textContent = edge?.kind === 'arrow' ? 'Pfeil löschen' :
+    edge?.alsoDrawn ? 'Beziehung und Pfeil lösen' : 'Beziehung lösen';
+  byId('edit-only-arrow').hidden = !edge?.alsoDrawn;
+  byId('edit-cancel').hidden = !first && !edge && !discard && !message;
+  byId('edit-cancel').textContent = first || edge || discard ? 'Abbrechen' : 'OK';
+  byId('edit-confirm-discard').hidden = !discard;
+  byId('edit-changes').hidden = !dirty;
+  byId('edit-kind').disabled = busy;
+  byId('edit-undo').disabled = busy || !editor.undo.length;
+  byId('edit-discard').disabled = busy || !dirty;
+  byId('edit-copy').disabled = busy;
+  byId('edit-save').textContent = writable ? 'Speichern' : 'Übernehmen';
+  byId('edit-save').title = writable ? 'Geöffnete Datei speichern (Strg oder ⌘ + S)' :
+    'Änderungen in der Momentaufnahme behalten. Nur die Kopie wird als Datei heruntergeladen.';
+  byId('edit-with-arrows').disabled = busy;
+  byId('edit-save').disabled = busy || !dirty || !exportReady;
+  byId('btn-edit').disabled = busy || !exportReady;
+  paintEdit();
+}
+
+function resetEdit(message = '') {
+  Object.assign(editor,{first:null,edge:null,discard:false});
+  editFeedback(message);
+}
+
+function toggleEdit(discard = false) {
+  if (EMBEDDED_SOURCE !== null || pendingLoad || presentation || !state.parsed || !sourceReady || editor?.saving || editor?.drag) return;
+  if (editor && editDirty() && !discard) {
+    Object.assign(editor,{discard:true,first:null,edge:null});
+    editFeedback('Ungespeicherte Änderungen verwerfen? Du kannst vorher speichern oder eine Kopie herunterladen.');
+    return;
+  }
+  const entering = !editor;
+  const base = editor?.base;
+  if (entering) {
+    if (!exportReady) return;
+    ++loadSequence; // Auch einen bereits ausstehenden Auto-Reload entwerten.
+    clearSelection(false);
+    editor = {base:state.rawText,baseGraph:state.graph,handle:currentFileHandle,undo:[],disabled:[],priorChecks:{}};
+    for (const key of ['chk-deps','chk-timed']) {
+      editor.priorChecks[key] = byId(key).checked;
+      byId(key).checked = true;
+    }
+    for (const el of document.querySelectorAll('#panel-left > .io-ctrl :is(button,input,select), #present, #chk-deps, #chk-timed')) {
+      if (!el.disabled) editor.disabled.push(el);
+      el.disabled = true;
+    }
+  } else {
+    for (const el of editor.disabled) el.disabled = false;
+    for (const [key,checked] of Object.entries(editor.priorChecks)) byId(key).checked = checked;
+    editor = null;
+    byId('edit-effects').textContent = '';
+    byId('edit-diff').textContent = '';
+    byId('edit-changes').open = false;
+  }
+  document.body.classList.toggle('editing',entering);
+  byId('edit-tools').hidden = !entering;
+  byId('btn-edit').setAttribute('aria-pressed',String(entering));
+  if (discard && base != null && base !== state.rawText) processInput(base);
+  else render();
+  updateFileStatus();
+  if (entering) resetEdit();
+  else {
+    byId('btn-edit').focus({preventScroll:true});
+    if (byId('chk-autoreload').checked) pollCurrentFile();
+  }
+}
+
+function refreshEditDiff(effects) {
+  byId('edit-effects').textContent = effects?.exceptions.length
+    ? 'Letzte Verschiebung · abweichende Termine durch Kalender oder Anker\n'+effects.exceptions.join('\n') : '';
+  const a = editor.base.split(/\r?\n/), b = state.rawText.split(/\r?\n/);
+  const lines = [];
+  // Aufeinanderfolgende Änderungen zusammenfassen. Nach einer entfernten
+  // Pfeilzeile oder einem aufgetrennten „then“ wieder synchronisieren.
+  let i = 0, j = 0, inChange = false;
+  while (i < a.length || j < b.length) {
+    if (a[i] === b[j]) { i++; j++; inChange = false; continue; }
+    if (!inChange) lines.push('Ab Zeile '+(i+1));
+    inChange = true;
+    if (j === b.length || a[i+1] === b[j]) lines.push('−  '+a[i++]);
+    else if (i === a.length || a[i] === b[j+1]) lines.push('+  '+b[j++]);
+    else lines.push('−  '+a[i++],'+  '+b[j++]);
+  }
+  byId('edit-diff').textContent = lines.join('\n');
+}
+
+function applyDraft(next, message, change = null, undo = false) {
+  const previous = state.rawText;
+  const before = state.graph;
+  if (previous === next) return resetEdit();
+  processInput(next);
+  if (!exportReady || state.rawText !== next) {
+    processInput(previous);
+    return resetEdit('Änderung konnte nicht dargestellt werden. Der bisherige Entwurf bleibt erhalten.');
+  }
+  if (undo) editor.undo.pop();
+  else {
+    editor.undo.push(previous);
+    if (editor.undo.length > 50) editor.undo.shift();
+  }
+  const effects = change?.action === 'move' && moveEffects(before,state.graph,change);
+  if (effects) message += ' '+effects.summary;
+  refreshEditDiff(effects || null);
+  resetEdit(message);
+}
+
+function undoEdit() {
+  if (!editor?.undo.length || editor.saving || editor.drag) return;
+  applyDraft(editor.undo.at(-1),'Letzte Änderung zurückgenommen.',null,true);
+}
+
+function applyEdit(change, message) {
+  if (!editor || editor.saving || editor.drag) return;
+  try {
+    let next = editPlan(state.rawText,change);
+    if (change.alsoDrawn && change.kind !== 'arrow')
+      next = editPlan(next,{...change,kind:'arrow'});
+    applyDraft(next,message,change);
+  } catch (e) {
+    resetEdit(e.message);
+  }
+}
+
+function chooseEdit(el) {
+  if (editor.saving || editor.drag) return;
+  const {from,to,kind,key,row,combined} = el.dataset;
+  if (from != null) {
+    const alsoDrawn = kind !== 'arrow' && state.parsed.rawItems.some(it =>
+      it.type === 'dep' && it.from === from && it.to === to);
+    Object.assign(editor,{first:null,discard:false,edge:{from,to,kind,alsoDrawn}});
+    const name = kind === 'arrow' ? 'Zeichenpfeil' : kind;
+    editFeedback(name+' · '+labelFor(from)+' → '+labelFor(to)+' entfernen? Die aktuellen Termine bleiben erhalten.');
+    return;
+  }
+  if (combined) return resetEdit('Geteilte Zeile. Bitte den gewünschten Balken oder die Raute anklicken.');
+  const target = key ?? row;
+  if (editor.first != null) {
+    const type = byId('edit-kind').value;
+    applyEdit({action:'link',from:editor.first,to:target,kind:type},
+      type+' · '+labelFor(editor.first)+' → '+labelFor(target)+' verbunden.');
+  } else {
+    Object.assign(editor,{first:target,edge:null,discard:false});
+    editFeedback('Vorgänger „'+labelFor(target)+'“ gewählt. Jetzt den Nachfolger anklicken.');
+  }
+}
+
+function copyEdit() {
+  if (!editor || editor.saving || editor.drag) return;
+  const name = (editor.handle?.name || 'Projekt').replace(/\.puml$/i,'');
+  dl(new Blob([state.rawText],{type:'text/plain;charset=utf-8'}),name+'-Kopie.puml');
+  // Ein Download bestätigt keinen Schreibvorgang in der Originaldatei.
+  resetEdit('Kopie zum Download übergeben. Das Original bleibt unverändert.');
+}
+
+function acceptDraft() {
+  editor.base = state.rawText;
+  editor.undo.length = 0;
+  // Nur eine neue Bindung aktiviert die vollständige Pfeilansicht auf Dauer.
+  for (const [key,it] of state.graph.nodes) {
+    const old = editor.baseGraph.nodes.get(key);
+    if ((it.afterTask && old?.afterTask !== it.afterTask) ||
+        (it.endAfterTask && old?.endAfterTask !== it.endAfterTask)) {
+      editor.priorChecks = {};
+      break;
+    }
+  }
+  editor.baseGraph = state.graph;
+  savePrefs();
+  refreshEditDiff();
+}
+
+async function readPlanFile(file) {
+  // File.text() entfernt die UTF-8-Signatur. Ungültige Bytes beim Speichern
+  // nie durch Ersatzzeichen überschreiben.
+  return file.arrayBuffer
+    ? new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer())
+    : file.text();
+}
+
+async function saveEdit() {
+  if (!editDirty() || editor.saving || editor.drag || !exportReady) return;
+  const handle = editor.handle;
+  if (handle !== currentFileHandle || EMBEDDED_SOURCE !== null) return;
+  if (!handle?.createWritable) {
+    acceptDraft();
+    return resetEdit('In dieser Momentaufnahme übernommen. Für eine Datei bitte „Kopie herunterladen“ wählen.');
+  }
+  const text = state.rawText;
+  editor.saving = true;
+  resetEdit();
+  let writer, message;
+  async function checkOriginal() {
+    const disk = await readPlanFile(await handle.getFile());
+    if (disk !== editor.base || handle !== currentFileHandle || text !== state.rawText)
+      throw new Error('Datei extern geändert. Bitte eine Kopie herunterladen und die Änderungen vergleichen.');
+  }
+  try {
+    if (handle.requestPermission && await handle.requestPermission({mode:'readwrite'}) !== 'granted')
+      throw new Error('Schreibzugriff abgelehnt. Du kannst eine Kopie herunterladen.');
+    await checkOriginal();
+    writer = await handle.createWritable();
+    await writer.write(text);
+    await checkOriginal();
+    await writer.close();
+    writer = null;
+    acceptDraft();
+    lastModified = null; // Die nächste Abfrage liest auch bei gleichem Zeitstempel neu.
+    message = '„'+handle.name+'“ gespeichert.';
+  } catch (e) {
+    if (writer) await writer.abort().catch(() => {});
+    message = 'Speichern fehlgeschlagen. '+e.message;
+  } finally {
+    editor.saving = false;
+    resetEdit(message);
+  }
+}
+
+function editMove(key, days) {
+  return {action:'move',to:key,days,withArrows:byId('edit-with-arrows').checked};
+}
+
+function editKey(e) {
+  if (EMBEDDED_SOURCE !== null || presentation || e.isComposing || e.defaultPrevented) return false;
+  const target = e.target;
+  const field = target.matches?.('input,textarea,select') || target.isContentEditable;
+  const key = e.key.toLowerCase();
+  if (e.altKey || field && key !== 'escape') return false;
+  if (e.ctrlKey || e.metaKey) {
+    if (!editor || e.shiftKey || !['s','z'].includes(key)) return false;
+    e.preventDefault();
+    if (key === 'z') undoEdit();
+    else if (editor.handle?.createWritable) saveEdit();
+    else copyEdit();
+  } else if (key === 'e' && state.parsed) {
+    e.preventDefault();
+    if (!e.repeat) toggleEdit();
+  } else if (editor && key === 'escape') {
+    e.preventDefault();
+    if (editor.drag) finishMove(true);
+    else if (!editor.saving && (editor.first != null || editor.edge || !byId('edit-cancel').hidden)) resetEdit();
+    else if (selection.saved) clearSelection();
+    else toggleEdit();
+  } else return false;
+  return true;
+}
+
+function editClick(e) {
+  if (EMBEDDED_SOURCE !== null || presentation) return false;
+  if (editor?.suppressClick) {
+    editor.suppressClick = false;
+    e.preventDefault();
+    return true;
+  }
+  let el = e.target.closest('[data-key],[data-row],.dep-arrow');
+  if (!el || (!editor && !e.shiftKey)) return false;
+  e.preventDefault();
+  e.stopPropagation();
+  if (!editor) {
+    toggleEdit();
+    if (!editor) return true;
+    // Der erste Umschalt-Klick kam noch aus der normalen Leseansicht.
+    if (el.dataset.from != null) {
+      const {from,to} = el.dataset;
+      el = [...byId('svg-wrap').querySelectorAll('.dep-arrow')].find(a => a.dataset.from === from && a.dataset.to === to);
+      if (!el) return true;
+    }
+  }
+  chooseEdit(el);
+  return true;
+}
+
+function previewMove(e) {
+  const d = editor?.drag;
+  if (!d || e.pointerId !== d.id) return;
+  const wrap = byId('svg-wrap');
+  const dx = e.clientX-d.x+wrap.scrollLeft-d.left;
+  if (!d.active) {
+    if (Math.abs(dx) < 4) return;
+    d.active = true;
+    if (e.type === 'pointermove' && (e.buttons & 1) && e.isTrusted && !wrap.hasPointerCapture(d.id))
+      wrap.setPointerCapture(d.id);
+    byId('gantt-tooltip').style.display = 'none';
+    Object.assign(editor,{first:null,edge:null,discard:false});
+  }
+  const days = Math.round(dx/d.ppd);
+  if (d.days === days) return;
+  d.days = days;
+  d.moved = d.text = d.error = editor.preview = null;
+  let hint = 'Kein Tag verschoben.';
+  if (days) {
+    try {
+      d.change.days = days;
+      d.text = editPlan(state.rawText,d.change,p => { editor.preview = p; });
+      const it = editor.preview.graph.nodes.get(d.key);
+      const effects = moveEffects(state.graph,editor.preview.graph,d.change);
+      d.moved = effects.moved;
+      hint = itemName(it)+' · '+dateLabel(it.date || it.start)+' · '+(days>0?'+':'')+days+
+        (Math.abs(days) === 1 ? ' Tag' : ' Tage')+' · '+effects.moved.size+' von '+effects.total+' verschoben';
+    } catch (error) {
+      hint = d.error = error.message;
+    }
+  }
+  render();
+  editFeedback(hint);
+}
+
+function finishMove(cancel = false) {
+  const d = editor?.drag;
+  if (!d) return;
+  editor.drag = null;
+  if (!d.active) return;
+  editor.preview = null;
+  editor.suppressClick = true;
+  const wrap = byId('svg-wrap');
+  if (wrap.hasPointerCapture?.(d.id)) wrap.releasePointerCapture(d.id);
+  if (!cancel && d.text) {
+    applyDraft(d.text,'„'+labelFor(d.key)+'“ um '+(d.days > 0 ? '+' : '')+d.days+
+      (Math.abs(d.days) === 1 ? ' Tag' : ' Tage')+' verschoben.',d.change);
+  } else {
+    render();
+    resetEdit(cancel ? 'Verschieben abgebrochen.' : d.error);
+  }
+}
+
+function initEditor() {
+  const wrap = byId('svg-wrap');
+  byId('btn-edit').addEventListener('click',() => toggleEdit());
+  byId('edit-remove').addEventListener('click',() => {
+    if (editor?.edge) applyEdit({action:'unlink',...editor.edge},'Verbindung entfernt. Termine beibehalten.');
+  });
+  byId('edit-only-arrow').addEventListener('click',() => {
+    if (editor?.edge) applyEdit({action:'unlink',...editor.edge,kind:'arrow'},'Zeichenpfeil gelöscht. Terminbindung bleibt bestehen.');
+  });
+  byId('edit-cancel').addEventListener('click',() => resetEdit());
+  byId('edit-discard').addEventListener('click',() => toggleEdit());
+  byId('edit-confirm-discard').addEventListener('click',() => { if (editor?.discard) toggleEdit(true); });
+  byId('edit-undo').addEventListener('click',undoEdit);
+  byId('edit-copy').addEventListener('click',copyEdit);
+  byId('edit-save').addEventListener('click',saveEdit);
+  window.addEventListener('beforeunload',event => {
+    if (!editDirty()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+  wrap.addEventListener('pointerdown', e => {
+    if (!editor || editor.saving || editor.drag || e.button !== 0 || !e.isPrimary) return;
+    editor.suppressClick = false;
+    const bar = e.target.closest('[data-key]');
+    if (!bar) return;
+    const key = bar.dataset.key;
+    const change = editMove(key,0);
+    editor.drag = {key,change,id:e.pointerId,x:e.clientX,left:wrap.scrollLeft,ppd:state.ppd};
+  });
+  document.addEventListener('pointermove',previewMove);
+  document.addEventListener('pointerup',e => {
+    if (editor?.drag?.id !== e.pointerId) return;
+    previewMove(e);
+    finishMove();
+  });
+  document.addEventListener('pointercancel',e => { if (editor?.drag?.id === e.pointerId) finishMove(true); });
+  window.addEventListener('blur',() => finishMove(true));
+}
+
 function initWorkspace() {
   byId('search').addEventListener('input', searchProject);
   byId('search-notes').addEventListener('change', searchProject);
@@ -4264,6 +5102,7 @@ function initWorkspace() {
   });
   document.addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]')) return;
+    if (editKey(e)) return;
     if (e.key === 'Escape') {
       if (presentation) endPresentation();
       else if (selection.saved) { e.preventDefault(); clearSelection(); }
@@ -4306,6 +5145,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   } else {
     initFiles();
+    initEditor();
     restoreDir();
     if (byId('chk-autoreload').checked) startAutoReload();
   }
@@ -4343,7 +5183,7 @@ document.addEventListener('DOMContentLoaded', () => {
     savePrefs();
   });
 
-  for (const id of ['chk-milestones', 'chk-notes', 'chk-deps', 'chk-curved', 'chk-critical']) {
+  for (const id of PREF_KEYS.filter(key => key !== 'chk-autoreload')) {
     document.getElementById(id).addEventListener('change', () => { savePrefs(); render(); });
   }
   document.getElementById('btn-zoom-100').addEventListener('click', () => {
@@ -4375,6 +5215,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.getElementById('svg-wrap').addEventListener('click', e => {
+    if (editClick(e)) return;
     // Section-Header → Collapse-Toggle
     const sec = e.target.closest('[data-section-name]');
     if (sec) {
@@ -4408,6 +5249,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // Tastatur-Äquivalent zum Section-Header-Klick (Enter/Space) — Section-Header sind
   // fokussierbare SVG-<g>-Elemente (tabindex="0", siehe buildSVG()).
   document.getElementById('svg-wrap').addEventListener('keydown', e => {
+    if (editor) {
+      const el = e.target.closest('[data-key],.dep-arrow');
+      if (el && ['Enter',' '].includes(e.key)) {
+        e.preventDefault();
+        if (!e.repeat) chooseEdit(el);
+        return;
+      }
+      if (el?.dataset.key && !e.metaKey && !e.ctrlKey && !e.altKey && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        const days = e.key === 'ArrowLeft' ? -1 : 1;
+        applyEdit(editMove(el.dataset.key,days),'„'+labelFor(el.dataset.key)+'“ um einen Tag verschoben.');
+        return;
+      }
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const bar = e.target.closest('[data-key]');
     if (bar && !presentation) { e.preventDefault(); inspectBar(bar); return; }
@@ -4718,6 +5573,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   svgWrap.addEventListener('mousemove', e => {
+    if (editor?.drag?.active) return;
     // Freeze-Modus: Tooltip aus, Sticky-Highlight bleibt. Hl2 (Türkis) wird
     // aktiviert, wenn (a) eine bereits gepinnte Linie ODER (b) eine der mit
     // ihr verbundenen Aufgaben/Milestones gehovert wird. Bei (b) werden alle

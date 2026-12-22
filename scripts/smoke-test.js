@@ -331,6 +331,150 @@ check('Bei festem Ende bestimmt der Vorgänger den Start in Balken und CPM',
   dateToISO(anchoredEnd[1].start) === '2026-03-03' && dateToISO(anchoredEnd[1].end) === '2026-03-11'
   && anchoredTiming?.slack === 0 && dateToISO(anchoredTiming.latestStart) === '2026-03-03'
   && dateToISO(anchoredTiming.latestEnd) === '2026-03-11');
+console.log('\nEditiermodus:');
+const {editPlan} = sandbox;
+const editBase = "\uFEFF@startgantt\r\nProject starts 2026-03-26\r\n" +
+  "[Entwurf] as [a] starts D+3 and requires 4 days\r\n  [Prüfung]  as [b]   starts 2026-04-04 and lasts 2 days : Notiz\r\n" +
+  "note bottom\r\n[b] starts 2026-04-04 and lasts 2 days\r\nend note\r\n[b] is 50% completed\r\n" +
+  "[Ziel] happens at [b]'s end\r\n@endgantt";
+function editedItems(text) {
+  const parsed = parsePlantUML(text);
+  const tasks = resolveItems(parsed.rawItems, parsed.closedDates, parsed.closedWeekdays, parsed.openOverrides);
+  return new Map(tasks.filter(it => it.name).map(it => [it.name,it]));
+}
+function refused(text, change, reason) {
+  try { editPlan(text, change); } catch (e) { return reason.test(e.message); }
+  return false;
+}
+for (const [kind, start, end] of [
+  ['EA','2026-04-02','2026-04-04'], ['AA','2026-03-29','2026-03-31'],
+  ['AE','2026-03-27','2026-03-29'], ['EE','2026-03-31','2026-04-02'],
+]) {
+  const edge = {from:'a',to:'b',kind};
+  const text = editPlan(editBase,{action:'link',...edge});
+  const items = editedItems(text), b = items.get('b');
+  check(kind+' setzt den richtigen Anfang und das exklusive Ende',dateToISO(b.start) === start &&
+    dateToISO(b.end) === end && dateToISO(items.get('Ziel').date) === end && b.duration === 2);
+  check(kind+' erhält Alias, Notiz, CRLF, BOM und alle anderen Zeilen',
+    text.replace(/as \[b\]   [^\r\n]+? : Notiz/,'as [b]   starts 2026-04-04 and lasts 2 days : Notiz') === editBase &&
+    b.label === 'Prüfung' && b.pct === 0.5 && text.includes("[a]'s ") && !pipeline(text).parseWarnings);
+  const detached = editedItems(editPlan(text,{action:'unlink',...edge})).get('b');
+  check(kind+' lösen hält beide Termine und entfernt die Bindung',
+    !detached.afterTask && !detached.endAfterTask && dateToISO(detached.start) === start && dateToISO(detached.end) === end);
+  check(kind+' wird durch eine abweichende zweite Beziehung nicht still überschrieben',
+    refused(text,{action:'link',from:'a',to:'b',kind:kind==='EA'?'AA':'EA'},/gebunden|besteht/));
+}
+const moveSource = `Project starts 2026-03-27
+[A] starts D+0 and ends D+1
+[B] starts at [A]'s end and requires 3 days
+[C] requires 2 days and ends at [A]'s start
+[D] requires 1 day and ends at [B]'s end
+[E] happens at [D]'s end
+[F] starts at [C]'s start and requires 1 day
+[G] requires 5 days
+[A] -> [G]`;
+const moveChange = {action:'move',to:'A',days:2};
+const movedText = editPlan(moveSource,moveChange), movedItems = editedItems(movedText);
+check('Ziehen verschiebt alle vier Ankerarten über mehrere Ebenen und keine rein optischen Nachfolger',
+  [...editedItems(moveSource)].every(([name,it]) => {
+    const now = movedItems.get(name);
+    return ['start','end','date'].every(k => !it[k] || dateToISO(now[k]) === dateToISO(sandbox.addDays(it[k],name === 'G'?0:2)));
+  }) && movedText === moveSource.replace('D+0 and ends D+1','D+2 and ends D+3'));
+check('Visuellen Pfeil einzeln löschen ohne Termine zu ändern',
+  editPlan(moveSource,{action:'unlink',from:'A',to:'G',kind:'arrow'}) === moveSource.slice(0,moveSource.lastIndexOf('\n')));
+check('Ein rückwärts gerichteter Zyklus wird vor jeder Änderung abgefangen',
+  refused(moveSource,{action:'link',from:'E',to:'A',kind:'EA'},/Zyklus|Kreis/));
+check('Keine Selbstbeziehung, kein falsches Ziel und kein unzulässiger Versatz',
+  refused(moveSource,{action:'link',from:'A',to:'A',kind:'AA'},/selbst/) &&
+  refused(moveSource,{action:'link',from:'X',to:'A',kind:'EE'},/fehlt|unbekannt/i) &&
+  refused(moveSource,{...moveChange,days:Infinity},/Tag/));
+const shiftedB = editPlan(moveSource,{action:'move',to:'B',days:2});
+const anchoredDeadline = "Project starts 2027-01-03\n[A] requires 2 days\n[D] starts at [A]'s end and ends 2027-01-15";
+check('Beim Ziehen eines gebundenen Vorgangs darf ein festes Ende nicht zur Standarddauer werden',
+  refused(anchoredDeadline,{action:'move',to:'D',days:2},/Abstand|darstellbar/));
+const shiftedDeadline = editedItems(editPlan(anchoredDeadline,moveChange)).get('D');
+check('Bei Verschiebung des Vorgängers bleibt ein festes Ende erhalten',
+  dateToISO(shiftedDeadline.start) === '2027-01-07' && dateToISO(shiftedDeadline.end) === '2027-01-16');
+check('Ein gebundener Vorgang lässt sich mit Abstand verschieben und behält seine Nachfolger',
+  shiftedB.includes("starts 2 days after [A]'s end") && dateToISO(editedItems(shiftedB).get('E').date) === '2026-04-03' &&
+  dateToISO(editedItems(shiftedB).get('A').start) === '2026-03-27');
+const chainedText = `Project starts 2026-03-25
+[Start] requires 1 day then [Mitte] requires 3 days then
+[Ende] requires 1 day`;
+for (const [from,to] of [['Start','Mitte'],['Mitte','Ende']]) {
+  const result = editPlan(chainedText,{action:'unlink',from,to,kind:'EA'});
+  const nodes = editedItems(result);
+  check('then lösen erhält alle weiteren Anweisungen bei '+to,
+    nodes.size === 3 && !nodes.get(to).afterTask && dateToISO(nodes.get('Ende').start) === '2026-03-29' &&
+    nodes.get(to==='Mitte'?'Ende':'Mitte').afterTask && !pipeline(result).parseWarnings);
+}
+const splitSource = "Project starts 2026-03-27\n[A] requires 3 days\n[B] requires 1 week\n' bewahren\n[B] starts at [A]'s end";
+const splitResult = editPlan(splitSource,{action:'unlink',from:'A',to:'B',kind:'EA'});
+check('Mehrzeilige Dauer beim Lösen erhalten',splitResult.includes("[B] requires 1 week\n' bewahren") &&
+  dateToISO(editedItems(splitResult).get('B').end) === '2026-04-06' && !editedItems(splitResult).get('B').afterTask);
+check('Keine unvollständige Änderung bei unklarer Quellstelle',
+  refused("Project starts 2026-03-27\n[A] requires /' Kommentar '/ 3 days",moveChange,/Quell|Kommentar|Anweisung/));
+const mirror = "Project starts 2026-03-26\n[P] requires 4 days\n[M] starts 1 day before [P]'s start and ends at [P]'s end";
+const openEnd = editedItems(editPlan(mirror,{action:'unlink',from:'P',to:'M',kind:'EE'})).get('M');
+const openStart = editedItems(editPlan(mirror,{action:'unlink',from:'P',to:'M',kind:'AA'})).get('M');
+check('Doppelanker am Anfang lösen erhält den Endanker unverändert',
+  !openStart.afterTask && openStart.endAfterTask === 'P' && openStart.endAfterWhat === 'end' &&
+  dateToISO(openStart.start) === '2026-03-25' && dateToISO(openStart.end) === '2026-03-30');
+check('Doppelanker einzeln lösen erhält den anderen Anker und das aktuelle Zeitfenster',
+  !openEnd.endAfterTask && openEnd.afterTask === 'P' && openEnd.offset === -1 &&
+  dateToISO(openEnd.start) === '2026-03-25' && dateToISO(openEnd.end) === '2026-03-30');
+const holiday = "Project starts 2026-03-25\nsaturday are closed\nsunday are closed\n[A] requires 1 day\n[B] starts 1 working day after [A]'s end and requires 2 days\n[B] pauses on wednesday";
+const timed = editedItems(editPlan(holiday,{...moveChange,days:1})).get('B');
+check('Folgetermine berücksichtigen Arbeitsabstände und persönliche Pausen',
+  dateToISO(timed.start) === '2026-03-30' && dateToISO(timed.end) === '2026-04-02');
+check('Verschiebung auf einen geschlossenen Tag erfindet keinen Arbeitstag',
+  refused(holiday,{action:'move',to:'B',days:1},/geschlossen/));
+const freeMilestone = "Project starts 2026-03-26\n[A] requires 4 days\n[M] happens 2026-04-10";
+const milestoneLink = editPlan(freeMilestone,{action:'link',from:'A',to:'M',kind:'EA'});
+check('Meilenstein verknüpfen, verschieben und ohne Terminsprung lösen',
+  milestoneLink.endsWith("[M] happens at [A]'s end") &&
+  editPlan(editPlan(milestoneLink,moveChange),{action:'unlink',from:'A',to:'M',kind:'EA'}).endsWith('[M] happens 2026-04-01'));
+check('Doppelbelegung von Task und Meilenstein nicht versehentlich überschreiben',
+  refused(freeMilestone+'\n[A] happens 2026-04-12',moveChange,/eindeutig/));
+const splitDates = "Project starts 2026-03-26\n[B] requires 2 days\n[B] starts 2026-04-01";
+check('Absoluter Start und Dauer auf getrennten Zeilen funktionieren in beiden Reihenfolgen',
+  [splitDates,splitDates.split('\n').reverse().join('\n')].every(text =>
+    dateToISO(editedItems(text).get('B').end) === '2026-04-03' && pipeline(text).parseWarnings === 0));
+const indirect = moveSource + "\n[G] -> [D]\n[H] starts at [G]'s end and requires 1 day\n[H] -> [I]\n[I] happens 2026-04-04";
+const allShifted = editedItems(editPlan(indirect,{...moveChange,withArrows:true}));
+check('Über Zeichenpfeile verbundene Teilketten genau einmal mitnehmen',
+  [...editedItems(indirect)].every(([name,it]) =>
+    sandbox.daysBetween(it.start || it.date,allShifted.get(name).start || allShifted.get(name).date) === 2));
+const converge = "Project starts 2026-03-26\n[A] requires 2 days\n[B] requires 3 days\n[C] requires 1 day\n[A] -> [B]\n[B] -> [C]\n[C] -> [A]";
+check('Kreis aus Zeichenpfeilen ohne Mehrfachverschiebung',
+  [...editedItems(editPlan(converge,{...moveChange,withArrows:true})).values()].every(it => dateToISO(it.start)==='2026-03-28'));
+const chronoText = "Project starts 2026-03-26\n-- Erste --\n[Spät] starts 2026-04-05 and lasts 1 day\n[Früh] happens 2026-03-30\n[Gleich] starts 2026-03-30 and requires 2 days\n-- Unter [2] --\n[X] happens 2026-03-18\n[Y] happens 2026-03-11\n-- Zweite --\n[Z] requires 3 days";
+const chrono = parsePlantUML(chronoText).rawItems;
+resolveItems(chrono);
+const namesOf = list => list.map(it => it.name).join('|');
+check('Chronologische Ansicht sortiert stabil je Abschnitt und Unterabschnitt, Quelldaten bleiben erhalten',
+  namesOf(sandbox.chronologicalRows(chrono)) === 'Erste|Früh|Gleich|Spät|Unter|Y|X|Zweite|Z' &&
+  namesOf(chrono) === 'Erste|Spät|Früh|Gleich|Unter|X|Y|Zweite|Z');
+for (const kind of ['AA','AE','EA','EE']) {
+  const split = splitDates+"\n[A] starts 2026-03-30 and requires 3 days";
+  let result;
+  try { result = editedItems(editPlan(split,{action:'link',from:'A',to:'B',kind})).get('B'); } catch {}
+  const anchoredEnd = kind[1] === 'E';
+  check(kind+' auf getrennten Dauer- und Terminzeilen',
+    result?.duration === 2 && (anchoredEnd ? result.endAfterTask : result.afterTask) === 'A' &&
+    sandbox.editKind(result,anchoredEnd) === kind);
+}
+const guardedEdits = "Project starts 2027-01-03\n[A] requires 1 week and 4 days\n[B] requires 3 days and is colored in red\n[A] -> [B] /' Hinweis '/";
+check('Zeichenpfeil mit daneben stehendem Kommentar löscht nur den Pfeil',
+  editPlan(guardedEdits,{action:'unlink',from:'A',to:'B',kind:'arrow'}) === guardedEdits.replace('[A] -> [B]',''));
+check('Unbekannter Zusatz bleibt auch bei mehreren betroffenen Aufgaben unberührt',
+  refused(guardedEdits,{...moveChange,withArrows:true},/Anweisung|Texteditor/));
+check('Eingabedauer mit Wochen und Tagen bleibt beim Verschieben erhalten',
+  editPlan(guardedEdits,moveChange).includes('[A] starts 2027-01-05 and requires 1 week and 4 days'));
+const hostOrder = parsePlantUML("Project starts 2026-03-01\n[A] happens D+6\n[B] starts D+7 and requires 2 days\n[C] happens D+3\n[C] displays on same row as [B]\n[Ohne] starts at [Fehlt]'s end").rawItems;
+resolveItems(hostOrder);
+check('Geteilte Zeilen nutzen das früheste Datum, unaufgelöste Aufgaben folgen am Ende',
+  namesOf(sandbox.chronologicalRows(hostOrder).filter(it => !it.sameRowAs))==='B|A|Ohne');
 const workingOffset = resolveItems([
   { type:'task', name:'B', afterTask:'A', end:parseDate('2026-03-13'), offset:1, offsetWorkDays:true, duration:1 },
   { type:'milestone', name:'A', date:parseDate('2026-03-06') },
@@ -537,8 +681,24 @@ function checkPaths(svg, expected, description) {
     errors.length ? errors.slice(0, 3).join(', ') : arrows.length + ' Pfeile');
 }
 const drawingDemo = fs.readFileSync(path.join(ROOT, 'example.puml'), 'utf8');
+const splitDemo = editPlan(drawingDemo,{action:'move',to:'Parallel A',days:1});
+check('Beim Verschieben in der Demo bleibt die getrennte Dauerzeile erhalten',
+  splitDemo.includes('[Parallel A] requires 3 days\n[Parallel A] starts 2026-06-16'));
 check('Die Dokumentation der Demo beginnt am Ende der API-Arbeiten',
   taskSpan(drawingDemo, 'doc') === '2026-06-12..2026-07-04');
+const festivalText = fs.readFileSync(path.join(ROOT,'examples/lichterfest.puml'),'utf8');
+for (const [file,key,size] of [[festivalText,'start',16],[drawingDemo,'workshop',23]]) {
+  const change = {action:'move',to:key,days:1,withArrows:true};
+  const old = sandbox.editablePlan(file).graph;
+  const next = sandbox.editablePlan(editPlan(file,change)).graph;
+  const effects = sandbox.moveEffects(old,next,change);
+  check('Verschiebung über Abschnittsgrenzen und alle Verzweigungen ab '+key,
+    effects.total===size && effects.moved.size === (key==='start' ? 16 : 20) &&
+    (key==='start' ? !effects.exceptions.length :
+      effects.exceptions.some(line => line.includes('Migration script') && line.includes('unverändert')) &&
+      effects.exceptions.some(line => line.includes('Doc draft') && line.includes('Ende unverändert')) &&
+      effects.exceptions.some(line => line.includes('QA sweep') && line.includes('+4'))));
+}
 const incomplete = drawingDemo.replace(/^\[Stakeholder workshop\].*$/m, '');
 let partialSVG, renderError;
 try { partialSVG = drawPlan(incomplete, 14); } catch (e) { renderError = e; }

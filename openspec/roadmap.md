@@ -1,6 +1,6 @@
 # Produkt-Roadmap für den PlantUML Gantt Renderer
 
-Stand 22. Dezember 2026 · Version 26.12.1 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
+Stand 22. Dezember 2026 · Version 26.12.2 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
 
 Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quelle stimmen. Dann lassen sich Termine finden und beurteilen. Für die Weitergabe müssen Darstellung und Inhalt überprüfbar sein. Die Nummern entsprechen den Produktvorschlägen. Die Spalte Aufwand vergleicht den Umfang der Änderungen untereinander.
 
@@ -39,9 +39,20 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 | T1 | Kleine fixierte Kopf- und Beschriftungsbereiche | Die fixierten Bereiche enthalten keine Kopien aller Balken und Pfeile. Ein großer Testplan prüft die Knotenzahl. | Mittel |
 | 08 | A4-Druck mit Vorschau | Wahl zwischen einer Seite und Aufteilung mit Mindestschrift, wiederholten Achsen, Beschriftungen, Titel und Seitennummern. | Groß |
 
+## 5 · Abhängigkeiten und Termine bearbeiten
+
+Der eigene Branch `feat/dependency-editor` ergänzt die vier Bereiche aus [PR #4](https://github.com/jcmx9/plantuml-renderer/pull/4). Die [Entscheidungen](changes/edit-dependencies/design.md) und der [Arbeitsplan](changes/edit-dependencies/tasks.md) beschreiben den Editiermodus.
+
+| ID | Ergebnis | Abnahme | Aufwand |
+|---|---|---|---|
+| E1 | Beziehungen anlegen und lösen | E, Beziehung wählen, Vorgänger und Nachfolger auswählen. Einen Pfeil anklicken und Lösen bestätigen. | Groß |
+| E2 | Verbundene Aufgaben verschieben | Ziehen und Pfeiltasten berechnen die gesamte Kette neu. Nur per Pfeil verbundene Zweige lassen sich ausnehmen. Terminabweichungen sind einzeln sichtbar. | Groß |
+| E3 | Chronologische Reihenfolge | Innerhalb jedes Abschnitts und Unterabschnitts folgen die Zeilen optional dem frühesten Datum. Die Quelle bleibt in Originalreihenfolge. | Mittel |
+| E4 | Änderungen sicher übernehmen | Der Entwurf zeigt die Quelländerungen und lässt sich rückgängig machen, verwerfen, speichern oder als PlantUML-Kopie herunterladen. | Groß |
+
 ## Prüfumfang
 
-Die folgenden Fälle bilden die Abnahme für Version 26.12.1. Die automatisierten Tests stehen in [smoke-test.js](../scripts/smoke-test.js) und [browser-test.js](../scripts/browser-test.js). Sie arbeiten mit der öffentlichen Demo und kleinen Testplänen.
+Die folgenden Fälle bilden die Abnahme für Version 26.12.2. Die automatisierten Tests stehen in [smoke-test.js](../scripts/smoke-test.js) und [browser-test.js](../scripts/browser-test.js). Sie arbeiten mit der öffentlichen Demo und kleinen Testplänen.
 
 | ID | Geprüft | Grenze der Prüfung |
 |---|---|---|
@@ -60,7 +71,11 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.1. Die automatisierte
 | T1 | Fixierte Bereiche beim Scrollen und Knotenzahl bei 350 Aufgaben | Kein Speicherprofil für beliebig große Pläne |
 | T2 | Benannte Schaltflächen, Tabstopps, Eingabe, Leertaste, Escape und Fokus nach Neuzeichnen | Kein Test mit Screenreader |
 | T3 | Separates Browserprofil, lokale Testkopien, Einbindung in CI | Kein browserübergreifender Test |
+| E1 | AA, AE, EA und EE anlegen und lösen, Aliasse, Mehrfachanker, geteilte Anweisungen, doppelte Pfeile und Zyklen | Neue Bindungen mit Meilenstein als Nachfolger nur über EA |
+| E2 | Maus, Tastatur, Abbruch, indirekte Abhängigkeiten, feste Enden, Pausen und Arbeitstage | Ein nicht sicher darstellbarer Abstand erfordert vorheriges Lösen |
+| E3 | Geteilte Zeilen, Gleichstand, Unterabschnitte, Neusortierung und interaktive Kopie | Keine Umsortierung der Quelldatei |
+| E4 | Abgelehnte Freigabe und Konflikte mit simulierten Dateizugriffen, tatsächlicher Schreibtest im privaten Chromium-Dateisystem, BOM und Zeilenenden | Keine nativen Freigabedialoge oder Sperre gegen parallele Schreibvorgänge anderer Programme |
 
 ## Freigabe
 
-Alle 15 Punkte sind auf dem Feature-Branch umgesetzt. Der [OpenSpec-Arbeitsplan](changes/plan-renderer-roadmap/tasks.md) führt Umsetzung und Tests. Jede Änderung bleibt lokal im Browser nutzbar. Änderungen an der Eingabesprache gehören nicht zu diesem Vorhaben. Die Freigabe erfolgt nach erfolgreicher CI und Review über einen Pull Request.
+Die 15 Punkte der [Renderer-Roadmap](changes/plan-renderer-roadmap/tasks.md) gehören zu Version 26.12.1. Der getrennte [Editiermodus](changes/edit-dependencies/specs/dependency-editing/spec.md) folgt in Version 26.12.2. Alle Funktionen bleiben lokal im Browser nutzbar und die Pläne bleiben PlantUML-Dateien. Die Freigabe erfolgt nach erfolgreicher CI und Review über einen Pull Request.
