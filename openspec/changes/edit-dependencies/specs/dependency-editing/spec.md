@@ -11,6 +11,10 @@ Der Renderer SHALL im Editiermodus die Wahl von Anfang–Anfang, Anfang–Ende, 
 - **WHEN** der Benutzer eine bestehende Verbindung auswählt und deren Entfernung bestätigt
 - **THEN** bleibt der aktuelle Termin erhalten und die gewählte Verbindung entfällt
 
+#### Scenario: Mehrfach gezeichneter Pfeil
+- **WHEN** zwischen denselben Vorgängen mehr als ein Zeichenpfeil steht
+- **THEN** löscht der Editor nur den Pfeil der ausgewählten Quellzeile und erhält benachbarte Kommentare
+
 #### Scenario: Fehler vermeiden
 - **WHEN** ein Duplikat, eine Selbstbeziehung, ein Zyklus oder eine nicht sicher darstellbare Änderung droht
 - **THEN** bleibt der Plan unverändert und der Benutzer erhält eine Erklärung
@@ -42,7 +46,7 @@ Der Renderer SHALL einen Entwurf bis zur ausdrücklichen Entscheidung des Benutz
 
 #### Scenario: Parallele Änderungen
 - **WHEN** sich die Datei vor dem Speichern extern geändert hat
-- **THEN** bleiben sowohl das externe Original als auch der lokale Entwurf erhalten
+- **THEN** bleiben sowohl das externe Original als auch der lokale Entwurf erhalten und Auto-Reload liest die geänderte Datei nach dem Verwerfen auch bei unverändertem Zeitstempel neu
 
 #### Scenario: Offline bearbeiten
 - **WHEN** das Beispiel oder eine Momentaufnahme bearbeitet wird

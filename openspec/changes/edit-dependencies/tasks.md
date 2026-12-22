@@ -36,3 +36,12 @@ Alle Änderungen gehören auf `feat/dependency-editor`. Deutsche UI, keine exter
 - [x] `example.puml`, Offline-Demo, beide READMEs, Version und Roadmap zusammen aktualisieren. Die Funktion soll sich am Beispiel nachspielen lassen.
 - [x] Node-Tests in fünf Zeitzonen, Chromium, ShellCheck, `scripts/check-consistency.sh`, `openspec validate --all --strict` sowie `git diff --check` ausführen und die Darstellung prüfen.
 - [x] Die zusammengehörige Änderung im eigenen Branch bündeln und unabhängig von der Renderer-Roadmap zur Prüfung vorlegen.
+
+## Abnahme nach dem Review
+
+- [x] AE und EE erhalten bei getrennten Anweisungen Pausen und Position im Abschnitt.
+- [x] Ein Zeichenpfeil zurück zum Vorgänger führt bei der Verschiebung zu keinem doppelten Versatz.
+- [x] Zwei gleich gezeichnete Pfeile lassen sich über ihre Zeilen unterscheiden.
+- [x] Das Verwerfen nach erkanntem Schreibkonflikt lädt auch bei gleichem Zeitstempel die externe Fassung.
+- [x] Gleiche Anzeigenamen und ausgeblendete Meilensteine ändern die Zuordnung gemeinsam dargestellter Aufgaben beim Sortieren nicht.
+- [x] Tastenkürzel erreichen den Entwurf nach Betätigung von Auswahlfeld und Checkbox. Textfelder behalten ihre üblichen Kürzel.

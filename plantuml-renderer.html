@@ -1786,61 +1786,60 @@ function fitOuterLabel(text, maxW, fs, weight) {
 }
 
 // Gruppiert `[X] displays on same row as [Y]`-Items unter ihrem Host `Y` — liefert eine
-// Map von Host-Referenz (Name ODER Label von Y, wie im sameRowAs-Feld verwendet) auf die
-// Liste der Overlay-Labels. Gemeinsam genutzt von effectiveLabelW (Spaltenbreite) und
-// buildSVG (Zeilentext), damit beide Stellen dieselbe Zuordnung sehen und das linke Label
-// nicht nur den Host-Namen zeigt, sondern alle Tasks auf der gemeinsamen Zeile.
-function groupSameRowOverlays(items) {
-  const overlaysByHost = Object.create(null);
+// Erst die gemeinsame Zeile festlegen, dann filtern und sortieren. Die
+// Abschnitte des vollständigen Plans behalten die Reihenfolge der Quelle.
+// Das gilt auch bei gleichen Anzeigenamen und ausgeblendeten Meilensteinen.
+function groupRows(items, graph = projectGraph(items)) {
+  const members = new Map();
   for (const it of items) {
-    if (it.type === 'dep' || !it.sameRowAs) continue;
-    const ownLabel = it.label || it.name || '';
-    (overlaysByHost[it.sameRowAs] || (overlaysByHost[it.sameRowAs] = [])).push(ownLabel);
+    if (it.type === 'dep') continue;
+    const host = it.sameRowAs && graph.byNameOrLabel.get(it.sameRowAs);
+    const owner = host && !host.sameRowAs ? host : it;
+    if (!members.has(owner)) members.set(owner,[]);
+    if (it === owner) members.get(owner).unshift(it);
+    else members.get(owner).push(it);
   }
-  return overlaysByHost;
+  const rows = [];
+  for (const [owner, section] of graph.sections) {
+    if (!members.has(owner)) continue;
+    // Fehlt der Host in der Ansicht, übernimmt das erste sichtbare Mitglied
+    // seine Position. Das Original und seine Abschnittszuordnung bleiben intakt.
+    const [main,...overlays] = members.get(owner);
+    rows.push({...main,section,overlays});
+  }
+  return rows;
 }
 
-// Die Daten bleiben in Quellreihenfolge. Für die Ansicht nur vollständige
-// Zeilen im jeweiligen Abschnitt sortieren. Am selben Tag gilt Quellreihenfolge.
-function chronologicalRows(items) {
-  const starts = new Map(), hosts = new Map();
-  for (const it of items) {
-    if (!isNode(it)) continue;
-    const date = it.date || it.start;
-    starts.set(it,date ? Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) : Infinity);
-    hosts.set(it.name,it);
-    if (it.label) hosts.set(it.label,it);
-  }
-  for (const it of items) {
-    const host = it.sameRowAs && hosts.get(it.sameRowAs);
-    if (host) starts.set(host,Math.min(starts.get(host),starts.get(it)));
-  }
+// Am selben Tag gilt Quellreihenfolge. Ein unaufgelöster Termin folgt zuletzt.
+function chronologicalRows(rows) {
+  const starts = new Map();
   const ordered = [];
   let section = [];
   function flush() {
     section.sort((a,b) => starts.get(a)-starts.get(b));
-    for (const item of section) ordered.push(item);
+    for (const row of section) ordered.push(row);
     section = [];
   }
-  for (const it of items) {
-    if (isNode(it)) section.push(it);
-    else { flush(); ordered.push(it); }
+  for (const row of rows) {
+    if (!isNode(row)) { flush(); ordered.push(row); continue; }
+    let earliest = Infinity;
+    for (const it of [row,...row.overlays]) {
+      const date = it.date || it.start;
+      if (date) earliest = Math.min(earliest,Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+    }
+    starts.set(row,earliest);
+    section.push(row);
   }
   flush();
   return ordered;
 }
 
-function effectiveLabelW(items) {
+function effectiveLabelW(items, rows = items.some(it => it.sameRowAs) ? groupRows(items) : items) {
   let max = LBL_MIN;
-  const overlaysByHost = groupSameRowOverlays(items);
-  for (const it of items) {
-    if (it.type !== 'task' && it.type !== 'milestone') continue;
-    if (it.sameRowAs) continue; // eigenes Label wird beim Host mitgemessen, nicht separat
-    const own = it.label || it.name || '';
-    const overlays = overlaysByHost[it.name] || overlaysByHost[it.label] || [];
-    const combined = overlays.length ? [own, ...overlays].join(' / ') : own;
-    const w = approxTextW(combined, FS) + 20;
-    if (w > max) max = w;
+  for (const row of rows) {
+    if (!isNode(row)) continue;
+    const combined = [row,...(row.overlays || [])].map(itemName).join(' / ');
+    max = Math.max(max,approxTextW(combined, FS) + 20);
   }
   return Math.min(LBL_MAX, Math.round(max));
 }
@@ -1973,58 +1972,34 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   const tlW = totalDays * ppd;
   const hasNotes = showNotes && items.some(i => i.note);
   let noteW = hasNotes ? NOTE_W : 0;
-  const labelW = effectiveLabelW(items);
+  const graph = parsed.graph ?? projectGraph(items);
+  const groups = groupRows(items,graph);
+  const labelW = effectiveLabelW(items,groups);
 
   const genericMode = !!(parsed.projectStart && parsed.projectStart.getFullYear() === 1900);
   // Abschnitt und Achsenbeginn bleiben beim Ausblenden von Meilensteinen
   // an den vollständigen Plan gebunden, ebenso wie in der Druckvorschau.
-  const { sections, inferredStart } = parsed.graph ?? projectGraph(items);
-  const effectiveProjectStart = parsed.projectStart || inferredStart;
+  const effectiveProjectStart = parsed.projectStart || graph.inferredStart;
   const { bands, showDOW } = getBands(ppd, totalDays, genericMode);
   const showKW  = bands.includes('kw') || bands.includes('week');
   const showDay = bands.includes('day');
   const showQtr = bands.includes('quarter');
   const hdrH = BAND_H * (bands.length + (showDOW ? 1 : 0));
 
-  // Assign y positions (dep items are arrows only — no row)
-  // Filter: items unterhalb einer collapsed Section werden ausgeblendet,
-  // der Section-Header selbst bleibt sichtbar. Items mit `sameRowAs` werden
-  // aus dem vertikalen Layout ausgeschlossen und nach dem Pass als Overlay
-  // mit der Y-Position ihres Hosts (= Task auf den sie zeigen) eingefügt.
-  let visible = items.filter(item => item.type !== 'dep' &&
-    (item.type === 'section' || !collapsedSections.has(sections.get(item))));
+  let visible = groups.filter(row => row.type === 'section' || !collapsedSections.has(row.section));
   if (parsed.chronological) visible = chronologicalRows(visible);
   let y = hdrH;
-  const rows = visible.filter(item => !item.sameRowAs).map(item => {
-    const h = item.type === 'section' ? SEC_H : item.type === 'subsection' ? SUB_H : ROW_H;
-    const barCenterY = y + h / 2;
-    const row = { ...item, y, h, barCenterY, section: sections.get(item) };
+  const rows = [], overlays = [];
+  for (const row of visible) {
+    const h = row.type === 'section' ? SEC_H : row.type === 'subsection' ? SUB_H : ROW_H;
+    const pos = {y, h, barCenterY:y+h/2, section:row.section};
+    const extra = row.overlays.map(it => ({...it,...pos,isOverlay:true}));
+    rows.push({...row,...pos,overlays:extra});
+    for (const overlay of extra) overlays.push(overlay);
     y += h;
-    return row;
-  });
-  // Overlay-Pass: Items mit `sameRowAs` bekommen Y vom Host und werden als Overlay-Row
-  // an `rows` angehängt (am Ende, damit sie nach den normalen Bars gerendert werden).
-  const rowByName = Object.create(null);
-  for (const r of rows) {
-    if (!isNode(r)) continue;
-    if (r.name) rowByName[r.name] = r;
-    if (r.label) rowByName[r.label] = r;
   }
-  for (const item of visible) {
-    if (!item.sameRowAs) continue;
-    const host = rowByName[item.sameRowAs];
-    if (!host) {
-      // Bei ausgeblendetem oder ungültigem Ziel eine eigene Zeile anhängen.
-      const h = ROW_H;
-      const barCenterY = y + h / 2;
-      rows.push({ ...item, y, h, barCenterY, section: sections.get(item) });
-      y += h;
-      continue;
-    }
-    const overlay = { ...item, y: host.y, h: host.h, barCenterY: host.barCenterY, section: host.section, isOverlay: true };
-    (host.overlays ||= []).push(overlay);
-    rows.push(overlay);
-  }
+  // Gemeinsame Balken weiterhin nach den Hauptzeilen zeichnen.
+  for (const overlay of overlays) rows.push(overlay);
   // Ein Umweg über der ersten gemeinsamen Zeile braucht eine freie Spur
   // unter dem fixierten Kopf, auch wenn dies die einzige Zeile ist.
   const firstRow = new Set(rows.filter(r => r.y === hdrH).map(r => r.name));
@@ -2085,10 +2060,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   // bekommen kann.
   let alt = false;
   for (const r of rows) {
-    if (r.isOverlay) {
-      r._rowFill = rowByName[r.sameRowAs]._rowFill;
-      continue;
-    }
+    if (r.isOverlay) continue;
     if (r.type === 'section') { alt = false; r._rowFill = C.sectionBg; continue; }
     if (r.type === 'subsection') { r._rowFill = C.subsectionBg; continue; }
     if (alt) {
@@ -2097,6 +2069,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
     } else {
       r._rowFill = C.rowBg;
     }
+    for (const overlay of r.overlays) overlay._rowFill = r._rowFill;
     alt = !alt;
   }
   g.push('</g>');
@@ -2531,10 +2504,13 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
       const depColor = isCritEdge ? '#c0392b' : '#888';
       const depWidth = isCritEdge ? '1.6' : '1.2';
       const kind = dep.kind || 'arrow';
-      const description = (kind === 'arrow' ? 'Pfeil' : kind)+' · '+itemName(a)+' → '+itemName(b);
+      const sourceLine = kind === 'arrow' ? dep.sourceLine : null;
+      const sourceAttr = sourceLine ? ' data-arrow-line="'+esc(sourceLine)+'"' : '';
+      const description = (kind === 'arrow' ? 'Pfeil' : kind)+' · '+itemName(a)+' → '+itemName(b)+
+        (sourceLine ? ' · Zeile '+sourceLine : '');
       const target = parsed.editing ? ` data-kind="${esc(kind)}" tabindex="0" role="button" aria-label="${esc(description)}"` : '';
       const dash = dep.kind === 'arrow' ? ' stroke-dasharray="5 3"' : '';
-      arrows.push(`<g class="dep-arrow" data-from="${esc(a.name)}" data-to="${esc(b.name)}" data-form="${form}"${target}>`);
+      arrows.push(`<g class="dep-arrow" data-from="${esc(a.name)}" data-to="${esc(b.name)}" data-form="${form}"${sourceAttr}${target}>`);
       if (parsed.editing) arrows.push(`<path class="edge-target" d="${path}" fill="none" stroke="transparent" stroke-width="12" opacity="0"/>`);
       arrows.push(`<path d="${path}" fill="none" stroke="${depColor}" stroke-width="${depWidth}" stroke-linejoin="round"${dash}/>`);
       const [px,py] = points.at(-2);
@@ -2812,10 +2788,11 @@ function editPlan(text, change, preview) {
   if (!valid(item) || (action !== 'move' && !valid(predecessor)))
     throw new Error('Ein Vorgang fehlt oder sein Termin ist unbekannt.');
   const group = editTargets(graph,change);
-  const roots = new Set([to]);
+  const roots = new Set(action === 'move' ? [] : [to]);
   if (action === 'unlink' && kind === 'arrow') {
-    const dep = plan.rawItems.find(it => it.type === 'dep' && it.from === from && it.to === to);
-    const span = dep && spans.get(dep)[0];
+    const deps = plan.rawItems.filter(it => it.type === 'dep' && it.from === from && it.to === to &&
+      (!change.sourceLine || it.sourceLine === change.sourceLine));
+    const span = deps.length === 1 && spans.get(deps[0])[0];
     if (!span || !/^\[[^\]]+\]\s*->\s*\[[^\]]+\]$/.test(span.part) ||
         text.slice(span.start,span.start+span.part.length) !== span.part)
       throw new Error('Dieser Pfeil hat keine eindeutige Quellzeile.');
@@ -2845,9 +2822,11 @@ function editPlan(text, change, preview) {
   }
   // Jede zeitlich eigenständige Teilkette genau einmal verschieben. Auch
   // hinter mehreren Zeichenpfeilen bestimmt der Resolver alle Folgetermine.
-  if (action === 'move' && change.withArrows) {
+  if (action === 'move') {
     for (const key of group) {
       const node = graph.nodes.get(key);
+      // Ein Zeichenpfeil kann zum Vorgänger zurückführen. Dann folgt sogar
+      // der angefasste Balken einer anderen Wurzel innerhalb der Gruppe.
       if (!group.has(node.afterTask) && !group.has(node.endAfterTask)) roots.add(key);
     }
   }
@@ -2900,12 +2879,12 @@ function editPlan(text, change, preview) {
       } else if (kind[1] === 'A') {
         body = withDuration('starts at '+anchor);
       } else {
-        // Endanker stehen unmittelbar hinter der Dauer. Eine separate
-        // bisherige Datumsangabe darf diese Bindung nicht verdecken.
+        // Die erste Definition bestimmt Position und Abschnitt. Ein dazwischen
+        // liegender Modifier muss seinen Vorgang weiterhin vorfinden.
         if (split) {
           const term = sources.find(source => source.duration);
-          term.replace(term.duration+' and ends at '+anchor,patches,eol);
-          s.replace(null,patches,eol);
+          sources[0].replace(term.duration+' and ends at '+anchor,patches,eol);
+          sources[1].replace(null,patches,eol);
           return;
         }
         body = duration+' and ends at '+anchor;
@@ -2980,9 +2959,16 @@ function editPlan(text, change, preview) {
     const fail = () => { throw new Error('Änderung nicht eindeutig darstellbar. Die Quelle bleibt unverändert.'); };
     if (next.parseWarnings.length > plan.parseWarnings.length || next.graph.nodes.size !== graph.nodes.size ||
         nextText === text || !valid(result)) fail();
+    const layout = p => p.rawItems.filter(it => it.type !== 'dep');
+    const rows = layout(plan), nextRows = layout(next);
+    if (rows.length !== nextRows.length || rows.some((r,i) =>
+        r.type !== nextRows[i].type || r.name !== nextRows[i].name)) fail();
     for (const [key,old] of graph.nodes) {
       const now = nodes.get(key);
       if (!now || ['label','type','note','barColor','textColor','link','pct','sameRowAs'].some(k => old[k] !== now[k])) fail();
+      for (const k of ['pauses','pauseWeekdays']) {
+        if (old[k]?.size !== now[k]?.size || (old[k] && [...old[k]].some(day => !now[k].has(day)))) fail();
+      }
       if (!roots.has(key) && ['afterTask','endAfterTask','afterWhat','endAfterWhat','offset','endOffset','duration'].some(k => old[k] !== now[k])) fail();
       if (group.has(key) && (!valid(old) || !valid(now) || (now.type === 'task' && now.end <= now.start))) fail();
       if (!group.has(key) || action === 'unlink') {
@@ -2992,6 +2978,7 @@ function editPlan(text, change, preview) {
       }
     }
     if (action === 'move') {
+      if (daysBetween(startOf(item),startOf(result)) !== days) fail();
       for (const key of roots) {
         const old = graph.nodes.get(key), now = nodes.get(key);
         if (daysBetween(startOf(old),startOf(now)) !== days || old.duration !== now.duration ||
@@ -4658,7 +4645,8 @@ function paintEdit() {
   wrap.classList.toggle('moving',!!drag?.active);
   for (const el of wrap.querySelectorAll('[data-key],[data-row],.dep-arrow')) {
     const {key,row,from,to,kind} = el.dataset;
-    const matches = kind ? edge && edge.from === from && edge.to === to && edge.kind === kind
+    const matches = kind ? edge && edge.from === from && edge.to === to && edge.kind === kind &&
+        edge.sourceLine === Number(el.dataset.arrowLine || 0)
       : first != null && first === (key ?? row);
     el.classList.toggle('edit-first',!!matches);
     el.classList.toggle('moving-item',!!drag?.moved?.has(key));
@@ -4804,8 +4792,9 @@ function chooseEdit(el) {
   if (from != null) {
     const alsoDrawn = kind !== 'arrow' && state.parsed.rawItems.some(it =>
       it.type === 'dep' && it.from === from && it.to === to);
-    Object.assign(editor,{first:null,discard:false,edge:{from,to,kind,alsoDrawn}});
-    const name = kind === 'arrow' ? 'Zeichenpfeil' : kind;
+    const sourceLine = Number(el.dataset.arrowLine || 0);
+    Object.assign(editor,{first:null,discard:false,edge:{from,to,kind,alsoDrawn,sourceLine}});
+    const name = kind === 'arrow' ? 'Zeichenpfeil in Zeile '+sourceLine : kind;
     editFeedback(name+' · '+labelFor(from)+' → '+labelFor(to)+' entfernen? Die aktuellen Termine bleiben erhalten.');
     return;
   }
@@ -4868,6 +4857,9 @@ async function saveEdit() {
   let writer, message;
   async function checkOriginal() {
     const disk = await readPlanFile(await handle.getFile());
+    // Nach dem Verwerfen auch dann neu einlesen, wenn das Dateisystem
+    // für die festgestellte externe Änderung denselben Zeitstempel liefert.
+    if (handle === currentFileHandle && disk !== editor.base) lastModified = null;
     if (disk !== editor.base || handle !== currentFileHandle || text !== state.rawText)
       throw new Error('Datei extern geändert. Bitte eine Kopie herunterladen und die Änderungen vergleichen.');
   }
@@ -4899,10 +4891,12 @@ function editMove(key, days) {
 function editKey(e) {
   if (EMBEDDED_SOURCE !== null || presentation || e.isComposing || e.defaultPrevented) return false;
   const target = e.target;
-  const field = target.matches?.('input,textarea,select') || target.isContentEditable;
+  const command = e.ctrlKey || e.metaKey;
+  const field = target.isContentEditable || target.matches?.(command
+    ? 'textarea,input:not([type=checkbox],[type=radio])' : 'input,textarea,select');
   const key = e.key.toLowerCase();
   if (e.altKey || field && key !== 'escape') return false;
-  if (e.ctrlKey || e.metaKey) {
+  if (command) {
     if (!editor || e.shiftKey || !['s','z'].includes(key)) return false;
     e.preventDefault();
     if (key === 'z') undoEdit();
@@ -4937,8 +4931,9 @@ function editClick(e) {
     if (!editor) return true;
     // Der erste Umschalt-Klick kam noch aus der normalen Leseansicht.
     if (el.dataset.from != null) {
-      const {from,to} = el.dataset;
-      el = [...byId('svg-wrap').querySelectorAll('.dep-arrow')].find(a => a.dataset.from === from && a.dataset.to === to);
+      const {from,to,arrowLine} = el.dataset;
+      const samePair = [...byId('svg-wrap').querySelectorAll('.dep-arrow')].filter(a => a.dataset.from === from && a.dataset.to === to);
+      el = samePair.find(a => a.dataset.arrowLine === arrowLine) || samePair[0];
       if (!el) return true;
     }
   }

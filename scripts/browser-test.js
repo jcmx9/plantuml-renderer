@@ -504,6 +504,10 @@ async function browserChecks(demo) {
       const oldDownload = dl;
       let copyName, copyBlob;
       dl = (blob,file) => { copyName = file; copyBlob = blob; };
+      check('Speichern nach Klick auf Pfeilziele lädt die Projektkopie statt der Browserseite',
+        !press(id('edit-with-arrows'),'s',{metaKey:true}) && copyName?.endsWith('.puml'));
+      check('Textfelder behalten ihre eigenen Shortcuts im Editiermodus',
+        press(id('search'),'z',{ctrlKey:true}) && press(id('search'),'s',{metaKey:true}) && state.rawText===draft);
       click('edit-copy');
       dl = oldDownload;
       check('Momentaufnahme als .puml-Kopie mit unverändertem UTF-8-BOM',copyName.endsWith('.puml') &&
@@ -543,7 +547,14 @@ async function browserChecks(demo) {
       await saveEdit();
       check('Auch bei gleichem Zeitstempel keine externe Änderung überschreiben',!writes && state.rawText === toSave &&
         id('edit-hint').textContent.includes('geändert'));
+      click('edit-discard'); click('edit-confirm-discard');
+      for (let i=0; i<100 && pollSequence !== null; i++) await new Promise(resolve => setTimeout(resolve,10));
+      check('Bekannter Konflikt lädt nach Verwerfen auch bei gleichem Zeitstempel den externen Stand',
+        !editor && state.rawText === disk && !writes && lastModified===1);
       disk = original;
+      await openSingle(writable);
+      click('btn-edit');
+      press(bar('a'),'ArrowRight');
       duringWrite = true;
       await saveEdit();
       check('Parallele Änderung während des Schreibens bricht vor close ab',!closed && aborted === 1 && disk.includes('extern'));
@@ -567,6 +578,18 @@ async function browserChecks(demo) {
       click('edit-discard'); click('edit-confirm-discard');
       check('Verwerfen stellt auch die vorherige Sortierung her',rows()==='BAC' && state.rawText===unsorted);
       click('chk-chronological');
+      const duplicateArrows = original.replace('[a] -> [Frei]',"[a] -> [Frei] /' erster '/\r\n[a] -> [Frei] /' zweiter '/");
+      loadSnapshot('doppelt.puml',duplicateArrows);
+      click('btn-edit');
+      const matches = () => [...main().querySelectorAll('.dep-arrow[data-from="a"][data-to="Frei"]')];
+      tap(matches()[1]);
+      check('Die zweite gleichnamige Linie bleibt eindeutig markiert',matches().length === 2 &&
+        !matches()[0].classList.contains('edit-first') && matches()[1].classList.contains('edit-first'));
+      click('edit-remove');
+      check('Klick auf den zweiten Pfeil respektiert die Quellzeile',
+        state.rawText===duplicateArrows.replace("[a] -> [Frei] /' zweiter '/"," /' zweiter '/"));
+      click('edit-undo');
+      click('btn-edit');
       loadSnapshot('Beispiel',original);
       click('btn-edit');
       tap(bar('a')); tap(bar('Frei'));
@@ -610,7 +633,9 @@ async function browserChecks(demo) {
         previewDoc.getElementById('btn-export-html').getClientRects().length &&
         !previewDoc.getElementById('btn-edit').getClientRects().length && editDirty());
       previewFile.remove();
-      click('edit-undo');
+      check('Rückgängig funktioniert bei Fokus auf dem Beziehungstyp',
+        !press(id('edit-kind'),'z',{ctrlKey:true}) && !editDirty() && !arrow('spike0','spike10'));
+      if (editDirty()) click('edit-undo');
       id('edit-with-arrows').checked = true;
       press(bar('workshop'),'ArrowRight');
       check('Abweichende Folgetermine sind im Entwurf nachvollziehbar',

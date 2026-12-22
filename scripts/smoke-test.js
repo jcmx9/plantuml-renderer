@@ -446,6 +446,16 @@ check('Über Zeichenpfeile verbundene Teilketten genau einmal mitnehmen',
   [...editedItems(indirect)].every(([name,it]) =>
     sandbox.daysBetween(it.start || it.date,allShifted.get(name).start || allShifted.get(name).date) === 2));
 const converge = "Project starts 2026-03-26\n[A] requires 2 days\n[B] requires 3 days\n[C] requires 1 day\n[A] -> [B]\n[B] -> [C]\n[C] -> [A]";
+const mixedLoop = "Project starts 2027-01-01\n[A] requires 2 days\n[B] starts at [A]'s end and requires 2 days\n[B] -> [A]";
+for (const to of ['A','B']) {
+  let shifted;
+  try { shifted = editPlan(mixedLoop,{action:'move',to,days:1,withArrows:true}); } catch {}
+  check('Terminkette mit gezeichnetem Rückweg ab '+to+' ohne doppelten Versatz verschieben',
+    shifted === mixedLoop.replace('[A] requires','[A] starts 2027-01-02 and requires'));
+}
+check('Ohne Pfeilziele bleibt der Vorgänger einer gemischten Schleife stehen',
+  editPlan(mixedLoop,{action:'move',to:'B',days:1,withArrows:false}) ===
+    mixedLoop.replace('starts at','starts 1 day after'));
 check('Kreis aus Zeichenpfeilen ohne Mehrfachverschiebung',
   [...editedItems(editPlan(converge,{...moveChange,withArrows:true})).values()].every(it => dateToISO(it.start)==='2026-03-28'));
 const chronoText = "Project starts 2026-03-26\n-- Erste --\n[Spät] starts 2026-04-05 and lasts 1 day\n[Früh] happens 2026-03-30\n[Gleich] starts 2026-03-30 and requires 2 days\n-- Unter [2] --\n[X] happens 2026-03-18\n[Y] happens 2026-03-11\n-- Zweite --\n[Z] requires 3 days";
@@ -453,7 +463,7 @@ const chrono = parsePlantUML(chronoText).rawItems;
 resolveItems(chrono);
 const namesOf = list => list.map(it => it.name).join('|');
 check('Chronologische Ansicht sortiert stabil je Abschnitt und Unterabschnitt, Quelldaten bleiben erhalten',
-  namesOf(sandbox.chronologicalRows(chrono)) === 'Erste|Früh|Gleich|Spät|Unter|Y|X|Zweite|Z' &&
+  namesOf(sandbox.chronologicalRows(sandbox.groupRows(chrono))) === 'Erste|Früh|Gleich|Spät|Unter|Y|X|Zweite|Z' &&
   namesOf(chrono) === 'Erste|Spät|Früh|Gleich|Unter|X|Y|Zweite|Z');
 for (const kind of ['AA','AE','EA','EE']) {
   const split = splitDates+"\n[A] starts 2026-03-30 and requires 3 days";
@@ -465,6 +475,20 @@ for (const kind of ['AA','AE','EA','EE']) {
     sandbox.editKind(result,anchoredEnd) === kind);
 }
 const guardedEdits = "Project starts 2027-01-03\n[A] requires 1 week and 4 days\n[B] requires 3 days and is colored in red\n[A] -> [B] /' Hinweis '/";
+const twoArrows = "Project starts 2027-01-03\n[A] requires 1 day\n[B] requires 3 days\n[A] -> [B] /' Eins '/\n[A] -> [B] /' Zwei '/";
+const unlinkArrow = {action:'unlink',from:'A',to:'B',kind:'arrow'};
+check('Mehrfach gezeichneter Pfeil löscht nur die ausgewählte Quellstelle',
+  editPlan(twoArrows,{...unlinkArrow,sourceLine:5}) === twoArrows.replace("[A] -> [B] /' Zwei '/"," /' Zwei '/"));
+check('Bei doppelten Pfeilen ohne eindeutige Zeile bleibt die Quelle unverändert',
+  refused(twoArrows,unlinkArrow,/eindeutig|mehrfach/) && refused(twoArrows,{...unlinkArrow,sourceLine:3},/eindeutig|mehrfach/));
+const splitPause = "Project starts 2027-01-01\n[A] requires 5 days\n-- X --\n[B] starts 2027-01-03\n[B] pauses on monday\n[B] pauses on 2027-01-02\n-- Y --\n[B] requires 3 days";
+for (const kind of ['EE','AE']) {
+  const updated = sandbox.editablePlan(editPlan(splitPause,{action:'link',from:'A',to:'B',kind}));
+  const b = updated.graph.nodes.get('B');
+  check(kind+' behält die erste Definition, ihren Abschnitt und beide Pausen',
+    b.sourceLine===4 && updated.graph.sections.get(b)==='X' && b.pauseWeekdays?.has(1) &&
+    b.pauses?.has('2027-01-02') && b.endAfterTask==='A' && b.duration===3);
+}
 check('Zeichenpfeil mit daneben stehendem Kommentar löscht nur den Pfeil',
   editPlan(guardedEdits,{action:'unlink',from:'A',to:'B',kind:'arrow'}) === guardedEdits.replace('[A] -> [B]',''));
 check('Unbekannter Zusatz bleibt auch bei mehreren betroffenen Aufgaben unberührt',
@@ -474,7 +498,7 @@ check('Eingabedauer mit Wochen und Tagen bleibt beim Verschieben erhalten',
 const hostOrder = parsePlantUML("Project starts 2026-03-01\n[A] happens D+6\n[B] starts D+7 and requires 2 days\n[C] happens D+3\n[C] displays on same row as [B]\n[Ohne] starts at [Fehlt]'s end").rawItems;
 resolveItems(hostOrder);
 check('Geteilte Zeilen nutzen das früheste Datum, unaufgelöste Aufgaben folgen am Ende',
-  namesOf(sandbox.chronologicalRows(hostOrder).filter(it => !it.sameRowAs))==='B|A|Ohne');
+  namesOf(sandbox.chronologicalRows(sandbox.groupRows(hostOrder)))==='B|A|Ohne');
 const workingOffset = resolveItems([
   { type:'task', name:'B', afterTask:'A', end:parseDate('2026-03-13'), offset:1, offsetWorkDays:true, duration:1 },
   { type:'milestone', name:'A', date:parseDate('2026-03-06') },
@@ -743,6 +767,38 @@ sandbox.render();
 check('Sichtbarer Host und Aufgabe teilen sich trotz Faltung des Quellabschnitts eine Zeile',
   currentSVG().includes('Anfang / B') && currentSVG().includes('data-key="B"'));
 const badHost = sharedMilestone.replace('row as [Anfang]', 'row as [Gefaltet]');
+const sortedGroups = `Project starts 2027-01-01
+-- Eins --
+-- Planung [2] --
+[M] happens D+1
+[B] starts D+3 and requires 1 day
+-- Zwei --
+[C] requires 2 days
+[A] starts D+2 and requires 1 day
+[A] displays on same row as [M]`;
+const displayOrder = () => [...currentSVG().matchAll(/data-row="([^"]+)"/g)].map(m=>m[1]).join('|');
+element('chk-milestones').checked = false;
+element('chk-chronological').checked = true;
+sandbox.loadSnapshot('abschnitte.puml',sortedGroups);
+check('Ersatzzeile bleibt im Abschnitt des ausgeblendeten Meilensteins und wird dort einsortiert',
+  displayOrder() === 'A|B|C' && /data-key="A"[^>]+data-section="Eins"/.test(currentSVG()));
+element('chk-chronological').checked = false;
+sandbox.render();
+check('In Quellreihenfolge steht die Ersatzzeile an der Stelle der ausgeblendeten Hauptzeile',displayOrder()==='A|B|C');
+const sameLabels = `Project starts 2027-01-01
+[Arbeit] as [a] starts D+9 and requires 1 day
+[Arbeit] as [b] starts D+4 and requires 1 day
+[Zusatz] starts D+1 and requires 1 day
+[Zusatz] displays on same row as [Arbeit]`;
+element('chk-milestones').checked = true;
+sandbox.loadSnapshot('gleich.puml',sameLabels);
+const sharesWithB = () => /data-row="b"[^>]*>Arbeit \/ Zusatz<\//.test(currentSVG());
+check('Bei gleichem Anzeigenamen bestimmt die Quelle die gemeinsame Zeile',sharesWithB());
+element('chk-chronological').checked = true;
+sandbox.render();
+check('Trotz Sortierung und gleicher Anzeigenamen bleibt die Zuordnung zur Hauptzeile stabil',
+  sharesWithB() && displayOrder()==='b|a');
+element('chk-chronological').checked = false;
 check('Ein Abschnitt ist kein Host und die Ersatzzeile bleibt einklappbar',
   drawPlan(badHost, 8).includes('data-row="B"') && !drawPlan(badHost, 8, ['Gefaltet']).includes('Vertraulich'));
 check('Bei fehlendem Host bleibt die Ersatzzeile im eingeklappten Abschnitt verborgen',
