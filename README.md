@@ -1,6 +1,6 @@
 # PlantUML Gantt Renderer
 
-> Aktuelle Version: **v26.12.1** (2026-12-21) · English version: [README.en.md](README.en.md)
+> Aktuelle Version: **v26.12.3** (2026-12-23) · English version: [README.en.md](README.en.md)
 
 Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram) als interaktive SVG-Grafik. Öffne `plantuml-renderer.html` lokal im Browser. Die Anwendung liest und verarbeitet Projekte auf deinem Gerät. Sie benötigt weder Java noch einen PlantUML-Server. Du bearbeitest die `.puml`-Datei weiterhin in deinem Editor.
 
@@ -46,9 +46,26 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 | **HTML mit Bedienung** | Suche, Zoom, Schalter und erneuter interaktiver Export bleiben in der Kopie verfügbar. Sie enthält die **vollständige Quelle** mit Kommentaren, Links und ausgeblendeten Notizen. Dateiliste und Ordnerzugriff bleiben lokal. |
 | **SVG** | Die Grafik der aktuellen Ansicht mit sichtbaren Namen, Notizvorschauen und Hervorhebungen. Quelltext, Linkziele, Dateiliste, ausgeblendete Notizen und Tooltip-Metadaten entfallen. |
 | **PNG** | Dieselbe Grafik als Bild, bis zu vierfach aufgelöst. Große Pläne werden auf ein für die Bildausgabe geeignetes Maß verkleinert. |
-| **Druckvorschau · A4 / PDF** | Querformat auf einer Seite oder automatisch aufgeteilt. Wähle Mindestschrift, Titel, Zeitraum und Seitenzahlen. Jede Seite wiederholt Zeitachse und Zeilennamen. Bis zu 80 Seiten sind möglich. |
+| **Druckvorschau / PDF** | A4 bis A0 quer. Die Vorschau hält die aktuelle Ansicht samt Zeitraum, Auswahl und eingeklappten Abschnitten fest. Jede Seite wiederholt Zeitachse und Zeilennamen. |
 
-Prüfe vor der Weitergabe, ob die sichtbaren Beschriftungen und Notizen für die Empfänger bestimmt sind. Für den PDF-Export im Druckdialog **Als PDF speichern** wählen.
+Prüfe vor der Weitergabe, ob die sichtbaren Beschriftungen und Notizen für die Empfänger bestimmt sind.
+
+### Einen Projektplan als PDF speichern
+
+Öffne **Druckvorschau / PDF** und wähle ein Profil. Papier und Mindestschrift kannst du anschließend ändern. Die Vorschau zeigt die tatsächliche Seitenzahl und die kleinste Schrift im Plan. Bei der Sprint-Demo mit 100 % Zoom und Standardlayout ergibt die Übersicht zwei Seiten auf A4 oder eine auf A3.
+
+| Profil | Vorgabe | Aufteilung |
+|---|---|---|
+| Übersicht | A4 · 8 pt | Passt möglichst den ganzen Zeitraum in die Blattbreite ein. |
+| Wochenplanung | A4 · 9 pt | Lässt Platz für Kalenderwochen und trennt möglichst zum Montag. |
+| Detailplanung | A3 · 9 pt | Zeigt einzelne Tage. |
+| Wandplan | A1 · 14 pt | Nutzt große Schrift zum Lesen aus der Entfernung. |
+
+- **Automatisch** zeichnet die Zeitachse für das Blatt neu. **Bildschirmmaßstab** übernimmt die Tagesbreite aus der Ansicht. Beide teilen den Plan bei Bedarf zwischen ganzen Tagen und Zeilen auf. Bei gleicher Seitenzahl haben Abschnittsgrenzen Vorrang. Bei mehr als 80 Seiten hilft größeres Papier oder eine kleinere Mindestschrift.
+- **Eine Seite** passt die gesamte Ansicht auf ein Blatt ein. Dabei kann die Schrift sehr klein werden.
+- **Miniaturen**, Seitenauswahl, Bild auf/ab und Zoom steuern nur die Vorschau. Gedruckt werden alle Seiten. Ändert sich die Quelldatei, öffne für den neuen Stand die Vorschau erneut.
+- **Kopf- und Fußzeile** zeigen auf Wunsch Projekttitel, Zeitraum je Seite, Planversion, Stand und Seitenzahl. Als Stand ist das heutige Datum vorbelegt. Lösche das Datum, um es wegzulassen. Ein lokales Logo (PNG oder JPEG bis 4 MB) wird als Bild eingefügt. Logo und Eingaben gelten nur für die geöffnete Vorschau.
+- Wähle **Drucken / PDF speichern** und im Druckdialog **Als PDF speichern**. Übernimm das Papierformat, prüfe den Maßstab von 100 % und schalte die Kopf- und Fußzeilen des Browsers aus.
 
 ### Lokale Einstellungen
 
@@ -380,7 +397,7 @@ shellcheck scripts/*.sh             # Shell-Skripte
 scripts/check-consistency.sh        # Version an allen Stellen gleich, README-Parität
 ```
 
-Der Browsertest verwendet Chrome mit einem temporären Profil. Mit `CHROME` lässt sich ein anderer Chromium-Pfad angeben. `node scripts/browser-test.js --screenshots` speichert zusätzlich Ansichten und ein Test-PDF im temporären Verzeichnis.
+Der Browsertest verwendet Chrome mit einem temporären Profil. Mit `CHROME` lässt sich ein anderer Chromium-Pfad angeben. `node scripts/browser-test.js --screenshots` speichert zusätzlich Ansichten und Test-PDFs von A4 bis A0 im temporären Verzeichnis.
 
 ---
 

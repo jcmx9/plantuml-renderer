@@ -22,7 +22,7 @@ jobs:
       - name: Smoke test (JS syntax, parser, CPM, date semantics, example.puml)
         run: node scripts/smoke-test.js
 
-      - name: Chromium (navigation, local files, exports and A4 printing)
+      - name: Chromium (navigation, local files, exports and A4–A0 printing)
         run: node scripts/browser-test.js
 
       - name: Shell scripts (shellcheck)

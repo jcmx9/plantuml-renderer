@@ -467,6 +467,40 @@ check('Extrem breite Pläne werden vor der Seitenerzeugung abgefangen',
 const offset = sandbox.printLayout({ ...paper, blocks: [{left:680,right:750}] },9,true);
 check('Seitenwechsel neben einer Raute mit Namen statt durch den Namen',
   offset.columns.length === 2 && offset.columns[0][1] === 680 && offset.columns[1][0] === 680);
+const sheets = ['A4','A3','A2','A1','A0'].map(name => sandbox.printPaper?.(name));
+check('A4 bis A0 quer mit 5 mm Rand und 1 mm Rundungsreserve',
+  sheets.every((sheet,i) => sheet && sheet.mmW === [297,420,594,841,1189][i] &&
+    sheet.mmH === [210,297,420,594,841][i] &&
+    Math.abs(sheet.width * 25.4 / 96 - sheet.mmW + 11) < 1e-6 &&
+    Math.abs(sheet.height * 25.4 / 96 - sheet.mmH + 11) < 1e-6) &&
+  sandbox.printPaper?.('constructor')?.name === 'A4');
+const big = sandbox.printLayout(paper, 9, true, sheets[2], true);
+check('Kopf, Fuß und Grafik passen auf A2 mit mindestens 9 pt', big?.rows.length === 1 &&
+  big.columns.length === 1 && big.scale >= 1 && big.bottom > 0 &&
+  big.scale * paper.height + big.top + big.bottom <= big.paper.height + 1e-6);
+// Bei 9 pt passen sechs der 100 px hohen Zeilen inklusive Beschriftungen auf A4.
+function rowPlan(types) {
+  const rowTypes = [...types].map(c => ({s:'section', u:'subsection', t:'task'}[c]));
+  return { ...paper, width:870, rowTypes, height:90 + 100 * types.length,
+    rowEnds:rowTypes.map((_,i) => 190 + i*100) };
+}
+function breaks(types) {
+  return sandbox.printLayout(rowPlan(types), 9, true, sheets[0], true)?.rows.map(([,y]) => (y-90)/100).join(',');
+}
+check('Abschnitt vor Unterabschnitt vor gleichmäßiger Teilung',
+  breaks('sttstuttt') === '3,9' && breaks('stttutttt') === '4,9');
+check('Überschriften bleiben bei der ersten Aufgabe, auch in langen Abschnitten',
+  breaks('sttttsutttttt') === '5,9,13' && breaks('sttttsutttt') === '5,11');
+check('Keine zusätzliche Seite nur für einen schöneren Abschnittswechsel',
+  breaks('ststttttttt') === '6,11' && breaks('sttttttttttt') === '6,12');
+check('Eingeklappte Abschnitte und leere Pläne bleiben druckbar',
+  breaks('ssssssssss') === '5,10' && breaks('') === '0');
+check('Die Obergrenze gilt für die gesamte Anzahl der Druckseiten',
+  breaks('t'.repeat(480))?.split(',').length === 80 && breaks('t'.repeat(481)) === undefined &&
+  sandbox.printLayout({ ...rowPlan('tttt'.repeat(61)), width:1370 },9,true,sheets[0],true) === null);
+check('Zu große Einzelzeilen und zu schmale Zeitfenster werden erkannt',
+  sandbox.printLayout({ ...rowPlan('t'), rowEnds:[900], height:900 },9,true,sheets[0],true) === null &&
+  sandbox.printLayout({ ...paper, labelW:1050 },9,true,sheets[0],true) === null);
 
 console.log('\nSVG und Pfeilführung:');
 function drawPlan(input, ppd, collapsed = [], curved = false) {
@@ -477,6 +511,9 @@ function drawPlan(input, ppd, collapsed = [], curved = false) {
   return sandbox.buildSVG(p, win.start, end, ppd, p.closedDates, p.closedWeekdays,
     true, new Set(), new Set(), new Set(collapsed), true, p.openOverrides, curved);
 }
+const printedOverlay = drawPlan("Project starts 2026-03-01\n-- Teil --\n[A] lasts 3 days\n[B] happens 2026-03-02\n[B] displays on same row as [A]", 25);
+check('Druckzeilen des SVG enthalten jede geteilte Zeile nur einmal',
+  printedOverlay.includes('data-rowtypes="section|task"') && /data-rowends="\d+\|\d+"/.test(printedOverlay));
 // Tatsächlich gezeichnete Rechtecke, Rauten und Außenbeschriftungen mit jedem
 // Segment der fertigen Pfade vergleichen, einschließlich aller Spurversätze.
 function checkPaths(svg, expected, description) {
