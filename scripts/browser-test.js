@@ -414,6 +414,7 @@ async function browserChecks(demo) {
       printWindow.print = nativePrint;
       check('Drucken und Strg+P erreichen beide das Druckdokument',printCalls === 2);
       change('print-version','Entwurf <V5> & intern','input');
+      change('print-title','Vertraulicher Vorentwurf','input');
       change('print-date','2026-04-21');
       check('Version und Datum auf jeder Seite als Text', pages().every(page =>
         page.querySelector('.print-foot').textContent.includes('Entwurf <V5> & intern') &&
@@ -475,6 +476,9 @@ async function browserChecks(demo) {
     check('Zurück aus der Vorschau ohne Änderung von Projekt, Zoom, Fenster oder Grafik',
       !id('print-preview').open && state.rawText === demo && main() === beforePrint.chart &&
       +state.wStart === beforePrint.start && +state.wEnd === beforePrint.end && state.ppd === beforePrint.zoom);
+    await new Promise(resolve => setTimeout(resolve,0));
+    check('Drucktitel und Planversion hinterlassen keine Einträge im Textmesscache',
+      ![..._measureCache.keys()].some(key => /Vertraulicher Vorentwurf|Entwurf <V5>/.test(key)));
     if (id('print-profile')) {
       change('search','QA sweep','input');
       change('focus-mode','both');
@@ -511,6 +515,32 @@ async function browserChecks(demo) {
       && fifthAtStart(pages()[0].querySelector('.print-axis')));
     click('print-close');
     click('chk-milestones');
+    processInput('Project starts 2026-03-01\n[Lang] requires 31 days');
+    state.windowMode = 'manual';
+    state.wStart = parseDate('2026-03-03');
+    state.wEnd = parseDate('2026-03-10');
+    state.ppd = .2;
+    render();
+    click('btn-export-pdf');
+    check('Die automatische Übersicht beschriftet die Tage im kurzen Fenster auch bei minimalem Bildschirmzoom',
+      printPlan.days === 7 && printPlan.ppd >= 20 && state.ppd === .2 &&
+      pages()[0].querySelectorAll('.print-axis text').length >= 7 && pages()[0].textContent.includes('2026-03-03 – 2026-03-09'));
+    click('print-close');
+    const RealDate = window.Date;
+    let simulatedDay = 4;
+    try {
+      window.Date = class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [2026,2,simulatedDay,12])); }
+      };
+      render();
+      click('btn-export-pdf');
+      simulatedDay++;
+      change('print-profile','detail');
+      const line = printPlan.svg.querySelector('line[stroke-dasharray="4,3"]');
+      check('Ein Tageswechsel verschiebt die Heute-Linie im festgehaltenen Druckplan nicht',
+        line && +line.getAttribute('x1') === printPlan.labelW + printPlan.ppd && id('print-date').value === '2026-03-04');
+    } finally { window.Date = RealDate; click('print-close'); }
+    state.windowMode = 'auto';
     const longPlan = ['Project starts 2026-03-01','-- Mehrere Seiten --',
       ...Array.from({length:120},(_,i) => '[Zeile ' + (i+1) + '] requires 365 days')].join('\n');
     processInput(longPlan);
@@ -526,7 +556,21 @@ async function browserChecks(demo) {
     change('print-mode','auto');
     check('Eine mögliche Aufteilung gibt Navigation und Ausgabe wieder frei',
       !id('print-now').disabled && !id('print-next').disabled && !id('print-page').disabled);
+    const painted = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    change('print-zoom','25');
+    thumbs().at(-1).click();
+    await painted();
+    check('Die letzte Miniatur bleibt bei 25 Prozent nach dem Scrollereignis ausgewählt',
+      +id('print-page').value === pages().length && thumbs().at(-1).getAttribute('aria-current') === 'page');
+    change('print-page','1');
+    await painted();
+    thumbs().at(-2).click();
+    await painted();
+    check('Auch die vorletzte Seite bleibt bei 25 Prozent auswählbar',
+      +id('print-page').value === pages().length-1 && thumbs().at(-2).getAttribute('aria-current') === 'page');
     change('print-zoom','125');
+    await painted();
+    check('Vorschauzoom hält die ausgewählte Seite nach dem Scrollen', +id('print-page').value === pages().length-1);
     const scroll = preview.querySelector('.print-pages');
     scroll.scrollTop = scroll.scrollHeight;
     scroll.dispatchEvent(new Event('scroll'));

@@ -501,6 +501,11 @@ check('Die Obergrenze gilt für die gesamte Anzahl der Druckseiten',
 check('Zu große Einzelzeilen und zu schmale Zeitfenster werden erkannt',
   sandbox.printLayout({ ...rowPlan('t'), rowEnds:[900], height:900 },9,true,sheets[0],true) === null &&
   sandbox.printLayout({ ...paper, labelW:1050 },9,true,sheets[0],true) === null);
+const weeklyPlan = { ...paper, width:2110, minFont:11, start:sandbox.parseDate('2026-02-03') };
+const threeWeeks = sandbox.printLayout(weeklyPlan,9,true,sheets[0],true,true);
+check('Wochenplanung berücksichtigt auch die Montagstermine späterer Spalten',
+  threeWeeks.columns.length === 3 && threeWeeks.columns.slice(1).every(([x]) =>
+    sandbox.addDays(weeklyPlan.start,(x-weeklyPlan.labelW)/weeklyPlan.ppd).getDay() === 1));
 
 console.log('\nSVG und Pfeilführung:');
 function drawPlan(input, ppd, collapsed = [], curved = false) {

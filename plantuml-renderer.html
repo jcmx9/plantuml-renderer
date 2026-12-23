@@ -1784,28 +1784,28 @@ const _measureCanvas = (typeof document !== 'undefined' && document.createElemen
   : null;
 const _measureCtx = _measureCanvas && _measureCanvas.getContext ? _measureCanvas.getContext('2d') : null;
 const _measureCache = new Map();
-function approxTextW(s, fs, weight = 400) {
+function approxTextW(s, fs, weight = 400, cache = _measureCache) {
   if (!_measureCtx) return s.length * fs * 0.58;
   const key = `${weight}|${fs}|${s}`;
-  const cached = _measureCache.get(key);
+  const cached = cache?.get(key);
   if (cached !== undefined) return cached;
   _measureCtx.font = `${weight} ${fs}px "Source Sans 3", system-ui, sans-serif`;
   const w = _measureCtx.measureText(s).width;
-  _measureCache.set(key, w);
+  cache?.set(key, w);
   return w;
 }
 
 // Kürzt `text` mit Ellipsis auf `maxW` — gleiches Prinzip wie die Notiz-Spalten-Truncation
 // weiter unten, hier für den äußeren Label-Text (der sonst hart am SVG-Rand geclippt würde).
-function truncateToWidth(text, maxW, fs, weight = 400) {
-  if (approxTextW(text, fs, weight) <= maxW) return text;
+function truncateToWidth(text, maxW, fs, weight = 400, cache = _measureCache) {
+  if (approxTextW(text, fs, weight, cache) <= maxW) return text;
   // Binär nach ganzen Zeichen suchen. So wächst der Mess-Cache bei langen
   // Überschriften nicht um jeden Zwischenstand bis zur passenden Breite.
   const chars = Array.from(text);
   let low = 1, high = chars.length;
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
-    if (approxTextW(chars.slice(0, mid).join('') + '…', fs, weight) <= maxW) low = mid;
+    if (approxTextW(chars.slice(0, mid).join('') + '…', fs, weight, cache) <= maxW) low = mid;
     else high = mid - 1;
   }
   return chars.slice(0, low).join('') + '…';
@@ -1920,7 +1920,7 @@ function drawAxis(g, wStart, wEnd, ppd, labelW, effectiveProjectStart, genericMo
 }
 
 function chartStyle() {
-  return { C:{ ...C }, FS, FS_SEC, ROW_H, SEC_H, SUB_H, BAR_H, BAND_H };
+  return { C:{ ...C }, FS, FS_SEC, ROW_H, SEC_H, SUB_H, BAR_H, BAND_H, today:new Date() };
 }
 
 function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeekdays = new Set(), showDeps = false, criticalNodes = new Set(), criticalEdges = new Set(), collapsedSections = new Set(), showNotes = true, openOverrides = new Set(), showCurved = false, timing = null, slackLimit = 3, style = chartStyle()) {
@@ -2166,7 +2166,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   }
 
   // Today line
-  const today = new Date();
+  const today = style.today;
   if (today > wStart && today < wEnd) {
     const tx = labelW + daysBetween(wStart, today) * ppd;
     g.push(`<line x1="${tx}" y1="${hdrH}" x2="${tx}" y2="${totalH}" stroke="${C.today}" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.6"/>`);
@@ -3723,6 +3723,23 @@ function printMargins(paper, minPt, header, footer) {
   return { captionScale, top, bottom, available:paper.height - top - bottom };
 }
 
+// Anzahl erreichbarer Montagswechsel ab einer Tagesgrenze, einschließlich
+// der Grenze selbst. Bei der minimalen Spaltenzahl ist insgesamt weniger als
+// eine Spalte frei. Der nächste Schnitt liegt daher immer weiter rechts.
+// Für jeden weiteren Tag kommt nur ein möglicher Folgeschnitt hinzu.
+function printWeekScores(start, days, capacity, count) {
+  const scores = [];
+  for (let i = count-1; i > 0; i--) {
+    const level = scores[i] = new Map();
+    let tail = 0;
+    for (let day = days-(count-i)*capacity; day <= i*capacity; day++) {
+      tail = Math.max(tail, scores[i+1]?.get(day+capacity) ?? 0);
+      level.set(day, tail + Number((start.getDay()+day)%7 === 1));
+    }
+  }
+  return scores;
+}
+
 function printLayout(plan, minPt, header, paper = printPaper(), footer = false, preferMonday = false) {
   const { width, height, labelW, noteW, hdrH, ppd, minFont } = plan;
   const { captionScale, top, bottom, available } = printMargins(paper, minPt, header, footer);
@@ -3738,6 +3755,7 @@ function printLayout(plan, minPt, header, paper = printPaper(), footer = false, 
   const capacity = Math.floor((paper.width / scale - labelW - noteW) / ppd + 1e-8);
   const n = Math.ceil(days / capacity);
   if (capacity < 1 || !Number.isFinite(n) || n < 1 || n > MAX_PAGES) return null;
+  const weeks = preferMonday ? printWeekScores(plan.start, days, capacity, n) : [];
   const columns = [];
   let first = 0;
   for (let i = 0; i < n; i++) {
@@ -3745,20 +3763,19 @@ function printLayout(plan, minPt, header, paper = printPaper(), footer = false, 
     // Die verbleibenden Spalten müssen mit der gleichen Seitenzahl auskommen.
     const remaining = n - i - 1;
     const middle = Math.round(first + (days-first)/(remaining+1));
-    const low = Math.max(first + 1, days - capacity*remaining, middle - 8);
-    const high = Math.min(days - remaining, first + capacity, middle + 8);
-    // Bei der Wochenplanung nur zwischen erreichbaren Montagen abwägen.
-    // Reicht die Breite dafür nicht, bleibt die normale Tagesgrenze gültig.
-    const monday = preferMonday ? low + (8 - (plan.start.getDay()+low)%7)%7 : high+1;
-    const weekly = monday <= high;
-    let last = middle, best = Infinity;
-    for (let day = weekly ? monday : low; day <= high; day += weekly ? 7 : 1) {
+    const scores = weeks[i+1];
+    const low = scores ? days - capacity*remaining : Math.max(first + 1, days - capacity*remaining, middle - 8);
+    const high = scores ? first + capacity : Math.min(days - remaining, first + capacity, middle + 8);
+    let last = middle, best = Infinity, mondays = -1;
+    for (let day = low; day <= high; day++) {
+      const score = scores?.get(day) ?? 0;
+      if (score < mondays) continue;
       const x = labelW + day*ppd;
       let cost = Math.abs(day-middle);
       for (const block of plan.blocks || []) {
         if (block.left < x && x < block.right) cost += 10;
       }
-      if (cost < best) { last = day; best = cost; }
+      if (score > mondays || cost < best) { last = day; best = cost; mondays = score; }
     }
     columns.push([labelW + first*ppd, labelW + last*ppd]);
     first = last;
@@ -3792,7 +3809,8 @@ function printDensity(plan, profile, paper, minPt, available) {
   // Auf großen Blättern die freie Höhe für größere Schrift nutzen. Bei kurzen
   // Plänen oder ohnehin schmalen Tagen die Zeitachse dafür nicht weiter stauchen.
   const balanced = Math.max(10, density(available / plan.height));
-  const max = plan.days < 28 && profile === PRINT_PROFILES.overview ? plan.ppd : Math.min(profile.maxPpd,balanced);
+  const max = plan.days < 28 && profile === PRINT_PROFILES.overview
+    ? Math.max(25,plan.ppd) : Math.min(profile.maxPpd,balanced);
   return Math.max(profile.minPpd, Math.floor(1000 * Math.min(max,fit)) / 1000);
 }
 
@@ -3893,8 +3911,9 @@ function updatePrintText() {
   if (meta.header !== !!layout.top || meta.footer !== !!layout.bottom) return renderPrintPreview();
   const width = layout.paper.width / layout.captionScale;
   const room = width - (meta.logo ? meta.logo.width+12 : 0) - (meta.period ? 260 : 0);
-  const title = truncateToWidth(meta.title, room, 18, 700);
-  const revision = truncateToWidth(meta.revision, width - (meta.numbers ? 130 : 0), 14);
+  // Auch Zwischenstände der Eingaben dürfen nicht im Messcache verbleiben.
+  const title = truncateToWidth(meta.title, room, 18, 700, null);
+  const revision = truncateToWidth(meta.revision, width - (meta.numbers ? 130 : 0), 14, 400, null);
   for (const el of pages.querySelectorAll('.print-name')) el.textContent = title;
   for (const el of pages.querySelectorAll('.print-revision')) el.textContent = revision;
   pages.ownerDocument.title = meta.title || 'Projektplan';
@@ -4008,14 +4027,20 @@ function goToPrintPage(index) {
   const { pages } = printSession;
   const n = Math.min(pages.childElementCount, Math.max(1,index));
   pages.scrollTop = (n-1) * printSession.stride;
+  // Bei kleinem Zoom teilen sich die letzten Seiten denselben Scrollanschlag.
+  // Ein später eintreffendes Scrollereignis soll die Seitenwahl beibehalten.
+  printSession.scrollTop = pages.scrollTop;
   markPrintPage(n);
 }
 
 function trackPrintScroll() {
   if (!printSession?.layout) return;
   const { pages, stride } = printSession;
-  // Die Mitte der oberen Seite bestimmt die Anzeige bei starker Vergrößerung.
-  const index = Math.min(pages.childElementCount, 1 + Math.floor((pages.scrollTop + Math.min(stride, pages.clientHeight)/2) / stride));
+  if (pages.scrollTop === printSession.scrollTop) return;
+  printSession.scrollTop = pages.scrollTop;
+  const atEnd = pages.scrollTop > 0 && pages.scrollTop + pages.clientHeight >= pages.scrollHeight - 1;
+  const index = atEnd ? pages.childElementCount :
+    1 + Math.floor((pages.scrollTop + Math.min(stride, pages.clientHeight)/2) / stride);
   if (index !== printSession.page) markPrintPage(index);
 }
 
