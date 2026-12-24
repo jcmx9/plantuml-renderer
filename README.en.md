@@ -1,6 +1,6 @@
 # PlantUML Gantt Renderer
 
-> Current version: **v26.12.2** (2026-12-22) · German version: [README.md](README.md)
+> Current version: **v26.12.4** (2026-12-23) · German version: [README.md](README.md)
 
 Open `plantuml-renderer.html` in your browser to view [PlantUML Gantt plans](https://plantuml.com/de/gantt-diagram), move tasks and edit dependencies. Everything runs on your device without Java or a PlantUML server. The plan stays a regular `.puml` file you can also edit in your usual text editor.
 
@@ -41,6 +41,7 @@ Press **E** or choose **Bearbeiten**. Select the relationship, click the predece
 - **Termin- und Quelltextänderungen** lists changed lines and shows where pauses, working-day offsets or fixed ends affected the last move. **Ctrl+Z** or **⌘Z** undoes up to 50 steps in the current draft.
 - To connect a milestone as the successor, choose EA. Unlink first to change a relationship type or when the requested offset cannot be safely expressed in PlantUML. Ambiguous changes leave the source intact.
 - Editing pauses file changes and automatic reloads. **Speichern** (**Ctrl+S** or **⌘S**) requests write access. If the file has changed externally, you can keep your draft with **Kopie herunterladen**. In the demo or a snapshot, the shortcut downloads a `.puml` copy and **Übernehmen** keeps changes in memory only. Interactive HTML copies are for viewing and sharing.
+- **Druckvorschau / PDF** includes unsaved changes, visible relationships and the current sort order. Close the preview to continue editing the draft.
 
 ### Search and navigation
 
@@ -64,9 +65,26 @@ Press **E** or choose **Bearbeiten**. Select the relationship, click the predece
 | **HTML mit Bedienung** | Search, zoom, controls and interactive re-export remain available in the copy. It includes the **full source** with comments, links and hidden notes. The file list and folder access stay local. |
 | **SVG** | The current chart with visible names, note previews and highlights. Source text, link destinations, file lists, hidden notes and tooltip metadata are omitted. |
 | **PNG** | The same graphic at up to four times the original resolution. Very large plans are scaled down to fit image limits. |
-| **Druckvorschau · A4 / PDF** | Landscape on one page or automatically split. Choose a minimum font size, title, date range and page numbers. Every page repeats the time axis and row labels. Up to 80 pages are supported. |
+| **Druckvorschau / PDF** | A4 through A0 landscape. The preview captures the current date range, selection and collapsed sections. Each page repeats the time axis and row labels. |
 
-Check visible labels and notes before sharing. For PDF output select **Save as PDF** in the print dialog.
+Check visible labels and notes before sharing.
+
+### Saving a project plan as a PDF
+
+Open **Druckvorschau / PDF** and choose a profile. You can then change the paper and minimum font size. The preview shows the page count and smallest chart text. At 100% zoom with the standard layout, the Sprint demo in the overview profile takes two A4 sheets or one A3 sheet.
+
+| Profile | Defaults | Page layout |
+|---|---|---|
+| Übersicht | A4 · 8 pt | Fits the entire date range to the page width when possible. |
+| Wochenplanung | A4 · 9 pt | Leaves room for calendar weeks and starts new time ranges on Mondays when possible. |
+| Detailplanung | A3 · 9 pt | Shows individual days. |
+| Wandplan | A1 · 14 pt | Uses large text for reading from a distance. |
+
+- **Automatisch** redraws the timeline for the paper. **Bildschirmmaßstab** uses the day width from the screen. Both split between whole days and rows, preferring section boundaries when the page count stays the same. If you exceed 80 pages, choose larger paper or a smaller minimum font size.
+- **Eine Seite** scales the entire view onto a single sheet. Text can become very small.
+- **Miniaturen**, the page selector, Page Up/Down and zoom only control the preview. All pages are printed. If the source file changes, reopen the preview for the new version.
+- **Kopf- und Fußzeile** can include the project title, date range per page, plan version, revision date and page number. The date defaults to today. Clear it to omit the date. You can add a local logo (PNG or JPEG up to 4 MB). The logo and your entries last only for this preview.
+- Click **Drucken / PDF speichern** and choose **Save as PDF** in the print dialog. Keep the chosen paper size, check that the scale is 100% and disable browser headers and footers.
 
 ### Local settings
 
@@ -399,7 +417,7 @@ shellcheck scripts/*.sh             # shell scripts
 scripts/check-consistency.sh        # version identical everywhere, README parity
 ```
 
-The browser test runs Chrome with a temporary profile. Set `CHROME` to use another Chromium executable. `node scripts/browser-test.js --screenshots` also saves screenshots and a test PDF in a temporary directory.
+The browser test runs Chrome with a temporary profile. Set `CHROME` to use another Chromium executable. `node scripts/browser-test.js --screenshots` also saves screenshots and test PDFs from A4 through A0 in a temporary directory.
 
 ---
 

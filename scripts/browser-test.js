@@ -266,6 +266,13 @@ async function browserChecks(demo) {
         buttons[0].getClientRects().length > 0 && !doc.getElementById('btn-export-clean-html');
     };
     check('App und Kopie bieten HTML ausschließlich mit Bedienung an',oneHTML(document) && oneHTML(inside));
+    inside.getElementById('btn-export-pdf').click();
+    const copyPrint = inside.getElementById('print-frame').contentDocument;
+    check('Druck aus der interaktiven Kopie behält eingeklappte Abschnitte und Auswahl',
+      !!copyPrint.querySelector('.print-page') && !copyPrint.body.textContent.includes('Verborgen') &&
+      copyPrint.body.textContent.includes('Sichtbar') && !/aliasPrivat|NurImVolltext|example\.org/.test(copyPrint.body.outerHTML) &&
+      !!copyPrint.querySelector('#print-chart [stroke-dasharray="6px, 2px"]'));
+    inside.getElementById('print-close').click();
     inside.getElementById('btn-zoom-100').click();
     inside.getElementById('chk-notes').click();
     inside.getElementById('chk-chronological').click();
@@ -316,6 +323,7 @@ async function browserChecks(demo) {
     click('btn-expand-all');
     processInput(demo);
     click('btn-zoom-100');
+    const beforePrint = { chart:main(), start:+state.wStart, end:+state.wEnd, zoom:state.ppd };
     click('btn-export-pdf');
     const pages = () => [...id('print-frame').contentDocument.querySelectorAll('.print-page')];
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -324,22 +332,181 @@ async function browserChecks(demo) {
         page.querySelectorAll('use').length >= 4 && [...page.querySelectorAll('use')].every(el => el.getBBox().width > 0)
         && page.textContent.includes((i + 1) + ' / ' + pages().length)));
     check('Zeitachse pro Druckseite', pages().every(page => page.querySelector('.print-axis text')?.textContent === '2026'));
-    const breaks = printLayout(printPlan,8,true).columns.slice(1).map(([x]) => x);
+    check('Übersicht zeigt 90 Tage und 37 Vorgänge auf zwei A4-Seiten mit 8 pt',
+      pages().length === 2 && printPlan.ppd < beforePrint.zoom && printPlan.blocks.length === 37 &&
+      pages().every(page => page.textContent.includes('2026-05-06 – 2026-08-03')) &&
+      id('print-status').textContent.includes('8 pt'));
+    check('Umbruch der Übersicht vor Reference forms',
+      printLayout(printPlan,8,true,undefined,true)?.rows[0][1] === 508);
+    check('Alle Papiergrößen und Druckprofile sind auswählbar',
+      [...id('print-paper')?.options || []].map(o => o.value).join() === 'A4,A3,A2,A1,A0' &&
+      [...id('print-profile')?.options || []].map(o => o.textContent).join() === 'Übersicht,Wochenplanung,Detailplanung,Wandplan');
+    if (id('print-profile')) {
+      change('print-paper','A3');
+      check('Derselbe Zeitraum auf A3 quer auf einer Seite', pages().length === 1 &&
+        pages()[0].textContent.includes('2026-05-06 – 2026-08-03') && printPlan.blocks.length === 37 &&
+        id('print-status').textContent.includes('A3') && printPlan.minFont * printSession.layout.scale * .75 >= 8);
+      for (const paper of ['A2','A1','A0']) {
+        change('print-paper',paper);
+        const {layout} = printSession;
+        const ratio = printPlan.height * layout.scale / (layout.paper.height - layout.top - layout.bottom);
+        check(paper+' vergrößert die Schrift bis zur nutzbaren Höhe', pages().length === 1 && ratio > .94 && ratio <= 1.00001);
+      }
+      change('print-profile','week');
+      check('Wochenplanung hält Kalenderwochen bei mindestens 9 pt lesbar', id('print-min').value === '9' &&
+        id('print-paper').value === 'A4' && printPlan.axis.bands.includes('kw') && printPlan.ppd >= 10);
+      const { columns } = printSession.layout;
+      check('Wochenplanung trennt an einem Montag, wenn dafür keine weitere Seite nötig ist',
+        columns.length === 2 && addDays(printPlan.start, Math.round((columns[1][0] - printPlan.labelW) / printPlan.ppd)).getDay() === 1);
+      change('print-profile','detail');
+      check('Detailplanung zeigt Tage und Wochentage auf A3', printPlan.axis.showDOW &&
+        id('print-paper').value === 'A3' && printPlan.ppd >= 30 && pages().length > 1);
+      change('print-profile','wall');
+      check('Wandplan auf A1 mit großer Schrift', id('print-min').value === '14' &&
+        id('print-paper').value === 'A1' && pages().length === 1);
+      change('print-profile','overview');
+      change('print-mode','original');
+      check('Ursprünglicher Maßstab für die manuelle Aufteilung', printPlan.ppd === beforePrint.zoom && pages().length === 4);
+    }
+    const boundaries = printSession.layout.columns.slice(1).map(([x]) => x);
     check('Kein angeschnittener Balkentext am Seitenumbruch',
-      ![...printPlan.svg.querySelectorAll('text')].some(text => {
+      boundaries.length && ![...printPlan.svg.querySelectorAll('text')].some(text => {
         if (+text.getAttribute('y') < printPlan.hdrH) return false;
         const box = text.getBBox();
-        return breaks.some(x => box.x < x && box.x + box.width > x);
+        return boundaries.some(x => box.x < x && box.x + box.width > x);
       }));
     check('Meilensteinbeschriftungen bleiben bei ihrer Raute',
-      printPlan.labels.filter(l => l.label === 'QA gate').every(l => l.el.textContent && !breaks.some(x => l.anchor<x && l.x>=x)));
+      printPlan.labels.some(l => l.label === 'QA gate' && l.el.textContent && !boundaries.some(x => l.anchor<x && l.x>=x)));
+    change('print-mode','auto');
+    const preview = id('print-frame').contentDocument;
+    const thumbs = () => [...preview.querySelectorAll('.print-thumbs button')];
+    check('Alle Seiten als anwählbare Miniaturen', thumbs().length === 2 &&
+      thumbs().every(button => button.querySelector('use')?.getBBox().width > 0) &&
+      thumbs()[0].getAttribute('aria-current') === 'page');
+    check('Titel, Stand und Seitenzahl stehen in getrennten Kopf- und Fußzeilen',
+      pages().every((page,i) => page.querySelector('.print-head')?.textContent.includes('Auth Refactor Sprint') &&
+        page.querySelector('.print-foot')?.textContent.includes('Stand ' + dateLabel(new Date())) &&
+        page.querySelector('.print-foot')?.textContent.includes((i+1)+' / 2')));
+    if (id('print-zoom') && thumbs().length === 2) {
+      const startWidth = pages()[0].getBoundingClientRect().width;
+      const shape = pages().map(page => page.outerHTML).join();
+      thumbs()[1].click();
+      change('print-zoom','150');
+      check('Seite zwei bleibt beim Vergrößern aktiv, alle Druckseiten bleiben unverändert',
+        id('print-page').value === '2' && thumbs()[1].getAttribute('aria-current') === 'page' &&
+        pages()[1].getBoundingClientRect().width > startWidth && id('print-next').disabled &&
+        pages().map(page => page.outerHTML).join() === shape);
+      click('print-prev');
+      click('print-zoom-in');
+      click('print-zoom-out');
+      check('Vor, zurück und Zoomtasten', id('print-page').value === '1' && id('print-prev').disabled &&
+        id('print-zoom').value === '150' && !id('print-next').disabled);
+      click('print-next');
+      change('print-page','1');
+      change('print-zoom','width');
+      click('print-thumbs-toggle');
+      check('Seitenwahl und freie Breite ohne Miniaturen', id('print-page').value === '1' &&
+        !thumbs()[0].getClientRects().length && pages()[0].getBoundingClientRect().width < id('print-frame').clientWidth);
+      click('print-thumbs-toggle');
+      change('print-zoom','fit');
+      let printCalls = 0;
+      const printWindow = id('print-frame').contentWindow;
+      const nativePrint = printWindow.print;
+      printWindow.print = () => printCalls++;
+      click('print-now');
+      preview.dispatchEvent(new KeyboardEvent('keydown',{key:'p',ctrlKey:true,cancelable:true,bubbles:true}));
+      printWindow.print = nativePrint;
+      check('Drucken und Strg+P erreichen beide das Druckdokument',printCalls === 2);
+      change('print-version','Entwurf <V5> & intern','input');
+      change('print-title','Vertraulicher Vorentwurf','input');
+      change('print-date','2026-04-21');
+      check('Version und Datum auf jeder Seite als Text', pages().every(page =>
+        page.querySelector('.print-foot').textContent.includes('Entwurf <V5> & intern') &&
+        page.querySelector('.print-foot').textContent.includes('21.04.2026') && !page.querySelector('v5')));
+      const upload = async file => {
+        const files = new DataTransfer();
+        files.items.add(file);
+        id('print-logo').files = files.files;
+        id('print-logo').dispatchEvent(new Event('change',{bubbles:true}));
+        for (let n=0; n<100 && id('print-now').disabled; n++) await new Promise(resolve => setTimeout(resolve,10));
+      };
+      await upload(new File(['<svg/>'],'falsch.png',{type:'image/png'}));
+      check('Ungültiges Logo wird erklärt, Plan bleibt druckbar',
+        id('print-logo-status').textContent.includes('PNG') && !id('print-now').disabled && !preview.querySelector('image'));
+      await upload(new File([new Uint8Array(4 * 1024 * 1024 + 1)],'zu-gross.jpg',{type:'image/jpeg'}));
+      check('Zu großes Logo wird vor dem Dekodieren abgelehnt',
+        id('print-logo-status').textContent.includes('4 MB') && !id('print-now').disabled);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 480;
+      canvas.getContext('2d').fillRect(0,0,1200,480);
+      for (const type of ['image/png','image/jpeg']) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve,type));
+        await upload(new File([blob],'privater-dateiname',{type}));
+        check('Lokales Logo '+type+' nur als neu kodierte Bildpunkte',
+          preview.querySelectorAll('image').length === 1 && pages().every(page => page.querySelector('use[href="#print-logo-image"]')) &&
+          preview.querySelector('image').getAttribute('href').startsWith('data:image/png;base64,') &&
+          !preview.body.outerHTML.includes('privater-dateiname') && !id('print-now').disabled);
+      }
+      const withLogo = preview.querySelector('image')?.getAttribute('href');
+      let copy;
+      try {
+        dl = blob => { copy = blob; };
+        exportHTML();
+        const html = await copy.text();
+        check('Lokale Planversion und Logo bleiben aus der HTML-Kopie und dem Quelltext heraus',
+          withLogo && !html.includes(withLogo) && !html.includes('Entwurf <V5>') && state.rawText === demo);
+      } finally { dl = originalDl; }
+      click('print-logo-remove');
+      check('Logoentfernung gilt für alle Seiten', !preview.querySelector('image, use[href="#print-logo-image"]'));
+      click('print-numbers');
+      click('print-period');
+      change('print-title','','input');
+      change('print-date','');
+      change('print-version','','input');
+      check('Kopf und Fuß lassen sich vollständig abschalten',
+        !preview.querySelector('.print-head,.print-foot') && printSession.layout.top === 0 && printSession.layout.bottom === 0);
+      click('print-numbers');
+      click('print-period');
+    }
     change('print-mode', 'single');
     change('print-title', 'Titel <Probe>', 'input');
     click('print-numbers');
     check('Eine A4-Seite mit eigenem Titel ohne Seitennummern', pages().length === 1
       && pages()[0].textContent.includes('Titel <Probe>') && !pages()[0].textContent.includes('1 / 1'));
+    check('Eine Seite weist auf kleine Schrift hin', id('print-min').disabled &&
+      !id('print-hint')?.hidden && id('print-hint')?.textContent.includes('klein'));
     click('print-close');
-    check('Zurück aus der Vorschau', !id('print-preview').open && state.rawText === demo);
+    check('Zurück aus der Vorschau ohne Änderung von Projekt, Zoom, Fenster oder Grafik',
+      !id('print-preview').open && state.rawText === demo && main() === beforePrint.chart &&
+      +state.wStart === beforePrint.start && +state.wEnd === beforePrint.end && state.ppd === beforePrint.zoom);
+    await new Promise(resolve => setTimeout(resolve,0));
+    check('Drucktitel und Planversion hinterlassen keine Einträge im Textmesscache',
+      ![..._measureCache.keys()].some(key => /Vertraulicher Vorentwurf|Entwurf <V5>/.test(key)));
+    if (id('print-profile')) {
+      change('search','QA sweep','input');
+      change('focus-mode','both');
+      const selected = main().querySelector('[data-key].selected .bar-shape');
+      const stroke = selected && getComputedStyle(selected).stroke;
+      click('btn-export-pdf');
+      check('Keine Dokumentangaben aus der letzten Vorschau', id('print-version')?.value === '' &&
+        id('print-date')?.value === dateToISO(new Date()) && id('print-numbers').checked &&
+        id('print-mode').value === 'auto' && !pages()[0].textContent.includes('Entwurf'));
+      const titleOnOpen = id('print-title').value;
+      change('layout','presentation');
+      processInput('title Andere Datei\n[Neu geladen] starts 2027-01-01 and lasts 1 day');
+      change('print-profile','detail');
+      check('Neuzeichnen in der Vorschau behält Auswahl, Schrift und Zeitraum beim Neuladen',
+        stroke && printPlan.fontSize === 12 && printPlan.svg.querySelector('[stroke="'+stroke+'"]') &&
+        !printPlan.svg.textContent.includes('Neu geladen') && printPlan.svg.textContent.includes('QA sweep') &&
+        pages().every(p => p.textContent.includes(titleOnOpen)) && id('print-title').value === titleOnOpen);
+      preview.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true,bubbles:true}));
+      check('Escape schließt auch bei Fokus in der Vorschau',!id('print-preview').open);
+      if (id('print-preview').open) click('print-close');
+      clearSelection();
+      change('layout','standard');
+      change('focus-mode','none');
+    }
     processInput('[Früh] happens 2026-03-01\n[Später] starts 2026-03-05 and lasts 2 days');
     state.ppd = 25;
     click('chk-milestones');
@@ -352,6 +519,83 @@ async function browserChecks(demo) {
       && fifthAtStart(pages()[0].querySelector('.print-axis')));
     click('print-close');
     click('chk-milestones');
+    processInput('Project starts 2026-03-01\n[Lang] requires 31 days');
+    state.windowMode = 'manual';
+    state.wStart = parseDate('2026-03-03');
+    state.wEnd = parseDate('2026-03-10');
+    state.ppd = .2;
+    render();
+    click('btn-export-pdf');
+    check('Die automatische Übersicht beschriftet die Tage im kurzen Fenster auch bei minimalem Bildschirmzoom',
+      printPlan.days === 7 && printPlan.ppd >= 20 && state.ppd === .2 &&
+      pages()[0].querySelectorAll('.print-axis text').length >= 7 && pages()[0].textContent.includes('2026-03-03 – 2026-03-09'));
+    click('print-close');
+    const RealDate = window.Date;
+    let simulatedDay = 4;
+    try {
+      window.Date = class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [2026,2,simulatedDay,12])); }
+      };
+      render();
+      click('btn-export-pdf');
+      simulatedDay++;
+      change('print-profile','detail');
+      const line = printPlan.svg.querySelector('line[stroke-dasharray="4,3"]');
+      check('Ein Tageswechsel verschiebt die Heute-Linie im festgehaltenen Druckplan nicht',
+        line && +line.getAttribute('x1') === printPlan.labelW + printPlan.ppd && id('print-date').value === '2026-03-04');
+    } finally { window.Date = RealDate; click('print-close'); }
+    state.windowMode = 'auto';
+    const longPlan = ['Project starts 2026-03-01','-- Mehrere Seiten --',
+      ...Array.from({length:120},(_,i) => '[Zeile ' + (i+1) + '] requires 365 days')].join('\n');
+    processInput(longPlan);
+    state.ppd = 100;
+    state.fitMode = false;
+    render();
+    click('btn-export-pdf');
+    check('Großer Plan bei hohem Bildschirmzoom bleibt in der Übersicht mehrseitig lesbar',
+      pages().length > 2 && pages().length < 10 && printPlan.blocks.length === 120 && printPlan.ppd < 5);
+    change('print-mode','original');
+    check('Mehr als 80 Seiten sperren die Ausgabe ohne leere Druckseiten',
+      id('print-now').disabled && !pages().length && id('print-status').textContent.includes('80'));
+    change('print-mode','auto');
+    check('Eine mögliche Aufteilung gibt Navigation und Ausgabe wieder frei',
+      !id('print-now').disabled && !id('print-next').disabled && !id('print-page').disabled);
+    const painted = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    change('print-zoom','25');
+    thumbs().at(-1).click();
+    await painted();
+    check('Die letzte Miniatur bleibt bei 25 Prozent nach dem Scrollereignis ausgewählt',
+      +id('print-page').value === pages().length && thumbs().at(-1).getAttribute('aria-current') === 'page');
+    change('print-page','1');
+    await painted();
+    thumbs().at(-2).click();
+    await painted();
+    check('Auch die vorletzte Seite bleibt bei 25 Prozent auswählbar',
+      +id('print-page').value === pages().length-1 && thumbs().at(-2).getAttribute('aria-current') === 'page');
+    change('print-zoom','125');
+    await painted();
+    check('Vorschauzoom hält die ausgewählte Seite nach dem Scrollen', +id('print-page').value === pages().length-1);
+    const scroll = preview.querySelector('.print-pages');
+    scroll.scrollTop = scroll.scrollHeight;
+    scroll.dispatchEvent(new Event('scroll'));
+    check('Scrollen zur letzten Seite aktualisiert Auswahlliste und Miniatur', +id('print-page').value === pages().length &&
+      thumbs().at(-1).getAttribute('aria-current') === 'page' && id('print-next').disabled);
+    preview.dispatchEvent(new KeyboardEvent('keydown',{key:'PageUp',cancelable:true,bubbles:true}));
+    check('Bild auf navigiert im Druckdokument', +id('print-page').value === pages().length-1);
+    let finishLogo;
+    const oldDecoder = decodePrintLogo;
+    try {
+      decodePrintLogo = () => new Promise(resolve => { finishLogo = resolve; });
+      const loading = changePrintLogo(new File(['bild'],'neu.png'));
+      check('Während des Bildwechsels ist Drucken gesperrt',id('print-now').disabled);
+      click('print-close');
+      click('btn-export-pdf');
+      finishLogo({ url:'data:image/png;base64,AAAA', width:20 });
+      await loading;
+      check('Verspätet geladenes Logo gelangt nicht in eine neue Vorschau',
+        !printSession.logo && !preview.querySelector('image') && !id('print-now').disabled);
+    } finally { decodePrintLogo = oldDecoder; }
+    click('print-close');
     // Ab jetzt den tatsächlichen Poll-Callback gezielt aufrufen, damit keine
     // Uhrzeit zwischen die einzelnen Testschritte geraten kann.
     stopAutoReload();
@@ -495,6 +739,16 @@ async function browserChecks(demo) {
       check('Pfeiltaste nimmt den gesamten Zweig mit und hält den Tastaturfokus',
         bar('Ziel').dataset.ms === '2026-04-06' && bar('Frei').dataset.start === '2026-03-26' &&
         document.activeElement?.dataset.key === 'a');
+      const currentEdges = main().querySelectorAll('.dep-arrow').length;
+      click('btn-export-pdf');
+      change('print-profile','detail');
+      press(id('print-version'),'z',{ctrlKey:true});
+      check('Druckvorschau enthält alle sichtbaren Beziehungen des Entwurfs ohne Bedienflächen',
+        editDirty() && state.rawText === draft && printPlan.svg.querySelectorAll('path').length === currentEdges &&
+        !printPlan.svg.querySelector('[data-kind],[tabindex],[opacity="0"]'));
+      press(id('print-version'),'Escape');
+      check('Escape in der Vorschau erhält die ungespeicherte Änderung',
+        !id('print-preview').open && editDirty() && state.rawText === draft && !id('edit-undo').disabled);
       press(bar('a'),'ArrowLeft');
       check('Pfeiltaste zurück',state.rawText === beforeMove);
       press(bar('a'),'ArrowRight');
@@ -574,6 +828,14 @@ async function browserChecks(demo) {
       check('Quellreihenfolge bleibt voreingestellt',rows()==='ABC');
       click('chk-chronological');
       check('Sortieren ändert nur die Darstellung im Abschnitt',rows()==='BAC' && state.rawText===unsorted);
+      click('btn-export-pdf');
+      change('print-profile','detail');
+      const outputRows = [...printPlan.svg.querySelectorAll('text')].filter(el =>
+        +el.getAttribute('x') < printPlan.labelW && /^[ABC]$/.test(el.textContent));
+      check('Die Druckansicht übernimmt die chronologische Reihenfolge der Abschnitte',
+        outputRows.sort((a,b) => +a.getAttribute('y') - +b.getAttribute('y')).map(el=>el.textContent).join('') === 'BAC' &&
+        state.rawText===unsorted);
+      click('print-close');
       click('btn-edit');
       press(bar('B'),'ArrowRight');
       press(bar('B'),'ArrowRight');
@@ -810,25 +1072,77 @@ async function runBrowser() {
         return await copy.text();
       } finally { dl = save; }
     })()`);
-    // Vorschau mit der Druckengine abgleichen, ohne den Druckdialog des Systems zu öffnen.
-    const printable = await evaluate(`(() => {
-      byId('btn-zoom-100').click();
-      byId('print-mode').value='auto';
-      byId('print-numbers').checked=true;
-      byId('btn-export-pdf').click();
-      const doc = byId('print-frame').contentDocument;
-      return { html:doc.documentElement.outerHTML, pages:doc.querySelectorAll('.print-page').length };
-    })()`);
+    // Format und Seitenzahl der Vorschau mit der Chromium-Druckengine abgleichen.
+    await evaluate("byId('btn-zoom-100').click(); byId('btn-export-pdf').click()");
     await screenshot('vorschau');
+    for (const [width,height] of [[1024,768],[390,810]]) {
+      await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+      const fits = await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const dialog = byId('print-preview'), options = byId('print-options');
+        const view = byId('print-frame').contentDocument;
+        const sheet = view.querySelector('.print-page').getBoundingClientRect();
+        resolve(dialog.scrollWidth <= dialog.clientWidth && options.scrollWidth <= options.clientWidth &&
+          sheet.width > 140 && sheet.bottom <= byId('print-frame').clientHeight + 1);
+      })))`);
+      if (!fits) report.fail.push('Vorschau bei '+width+' × '+height+' nicht vollständig bedienbar');
+      report.count++;
+      await screenshot('vorschau-'+width);
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+    const printJobs = await evaluate(`(async () => {
+      const doc = byId('print-frame').contentDocument;
+      const snapshot = (name,w,h) => ({ name,w,h,html:doc.documentElement.outerHTML,
+        pages:doc.querySelectorAll('.print-page').length });
+      const jobs = [];
+      for (const [size,w,h] of [['A4',297,210],['A3',420,297],['A2',594,420],['A1',841,594],['A0',1189,841]]) {
+        const input = byId('print-paper');
+        input.value = size;
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+        if (size === 'A4' && byId('print-zoom')) {
+          byId('print-next').click();
+          byId('print-zoom').value = '200';
+          byId('print-zoom').dispatchEvent(new Event('change'));
+        }
+        jobs.push(snapshot(size === 'A4' ? 'druck' : 'druck-'+size,w,h));
+      }
+      choosePrintProfile('overview');
+      byId('print-version').value = '2.1';
+      const canvas = document.createElement('canvas');
+      canvas.width = 450;
+      canvas.height = 140;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#126365';
+      ctx.fillRect(0,0,450,140);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 84px sans-serif';
+      ctx.fillText('DEMO',90,100);
+      const logo = await new Promise(resolve => canvas.toBlob(resolve));
+      await changePrintLogo(logo);
+      jobs.push(snapshot('druck-logo',297,210));
+      byId('print-close').click();
+      processInput(${JSON.stringify(read('examples/lichterfest.puml'))});
+      byId('btn-zoom-100').click();
+      byId('btn-export-pdf').click();
+      jobs.push(snapshot('lichterfest',297,210));
+      return jobs;
+    })()`);
     const {frameTree} = await call('Page.getFrameTree');
-    await call('Page.setDocumentContent',{frameId:frameTree.frame.id,html:'<!DOCTYPE html>'+printable.html});
-    const {data} = await call('Page.printToPDF',{preferCSSPageSize:true,printBackground:true});
-    const pdf = Buffer.from(data,'base64');
-    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
-    if (shots) fs.writeFileSync(path.join(shots,'druck.pdf'),pdf);
-    if (pages !== printable.pages || pages < 2)
-      report.fail.push('PDF hat '+pages+' Seiten, Vorschau '+printable.pages);
-    report.count++;
+    for (const job of printJobs) {
+      await call('Page.setDocumentContent',{frameId:frameTree.frame.id,html:'<!DOCTYPE html>'+job.html});
+      await evaluate('document.fonts.ready.then(() => true)');
+      const {data} = await call('Page.printToPDF',{preferCSSPageSize:true,printBackground:true});
+      const pdf = Buffer.from(data,'base64');
+      const raw = pdf.toString('latin1');
+      const pages = (raw.match(/\/Type\s*\/Page\b/g) || []).length;
+      const boxes = [...raw.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
+      if (shots) fs.writeFileSync(path.join(shots,job.name+'.pdf'),pdf);
+      if (pages !== job.pages || pages !== (['druck','druck-logo'].includes(job.name) ? 2 : 1))
+        report.fail.push(job.name+' hat '+pages+' Seiten, Vorschau '+job.pages);
+      if (job.name === 'druck-logo' && !raw.includes('/Subtype /Image')) report.fail.push('Das PDF enthält kein Logo');
+      if (!boxes.length || boxes.some(([,w,h]) => Math.abs(+w - job.w*72/25.4) > 1.5 || Math.abs(+h - job.h*72/25.4) > 1.5))
+        report.fail.push(job.name+' hat unerwartete Blattmaße '+boxes[0]?.[0]);
+      report.count += 2;
+    }
     // Den Export noch einmal als unabhängige Datei statt nur in srcdoc öffnen.
     const exported = path.join(tmp,'export.html');
     fs.writeFileSync(exported,snapshot);

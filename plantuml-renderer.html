@@ -247,26 +247,84 @@ body.presenting button { font-size:15px; }
 
 #export-info { display:block; }
 #print-preview {
-  margin:auto; width:min(1200px,96vw); height:94vh; padding:16px;
-  background:white; color:var(--ink); border:1px solid var(--edge); border-radius:12px;
+  margin:auto; width:min(1440px,96vw); height:94vh; padding:0; max-width:98vw; max-height:98vh;
+  background:white; color:var(--ink); border:1px solid var(--edge); border-radius:14px;
+  box-shadow:0 12px 52px #0e26363b;
 }
-#print-preview[open] { display:flex; flex-direction:column; gap:12px; }
-#print-preview::backdrop { background:#17364977; }
-#print-preview .toolbar { flex:none; }
-#print-preview .print-title { flex:1 1 200px; }
-#print-title { flex:1; border:1px solid var(--edge); border-radius:6px; padding:6px; }
-#print-status { flex:1; font-variant-numeric:tabular-nums; }
-#print-frame { width:100%; flex:1; min-height:200px; border:1px solid var(--edge); border-radius:6px; }
-body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef; padding:14px; }
+#print-preview[open] { display:flex; flex-direction:column; }
+#print-preview::backdrop { background:#17364980; }
+#print-preview .print-heading { padding:14px 18px; border-bottom:1px solid var(--edge); gap:10px; }
+#print-preview h2 { font-size:18px; }
+#print-preview h3 { font-size:14px; }
+.print-title-group { flex:1 1 270px; }
+#print-status { display:block; margin-top:3px; font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; }
+#print-status.error,#print-logo-status { color:#983715; }
+#print-now { min-height:36px; padding-inline:16px; }
+.print-body { display:grid; grid-template-columns:264px minmax(0,1fr); min-height:0; flex:1; }
+#print-options {
+  padding:15px 16px; display:flex; flex-direction:column; gap:11px;
+  overflow:auto; border-right:1px solid var(--edge); scrollbar-width:thin;
+}
+#print-options .stack { gap:4px; font-weight:600; }
+#print-options select,#print-options input[type="text"],#print-options input[type="date"] {
+  width:100%; min-height:32px; border:1px solid var(--edge); border-radius:6px; background:white;
+  padding:5px 7px; color:var(--ink); font-size:13px; font-weight:400;
+}
+#print-options select:disabled { opacity:.55; cursor:default; }
+.print-pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#print-profile-hint { margin-top:-6px; }
+#print-hint { background:#fff4db; color:#7c4904; padding:8px; border-radius:6px; }
+#print-options hr { flex:none; margin:3px 0; }
+.print-logo-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#print-logo-preview { max-width:76px; max-height:32px; }
+#print-logo-status:empty { display:none; }
+.print-tip { background:var(--wash); color:var(--sub); border-radius:8px; padding:10px; line-height:1.45; }
+.print-workspace { display:flex; flex-direction:column; min-height:0; }
+.print-nav { flex:none; padding:8px 12px; font-variant-numeric:tabular-nums; border-bottom:1px solid var(--edge); }
+.print-nav .row { gap:5px; }
+.print-nav .row:last-child { margin-left:auto; }
+.print-nav button:not(#print-thumbs-toggle) { min-width:32px; font-size:16px; line-height:1; }
+#print-page { text-align:center; }
+#print-frame { width:100%; flex:1; min-height:0; border:0; }
+.print-measure { position:fixed; left:0; top:0; width:1px; height:1px; overflow:hidden; visibility:hidden; pointer-events:none; }
+@media screen and (max-width:900px) {
+  .print-body { grid-template-columns:221px minmax(0,1fr); }
+  #print-options { padding:12px; }
+  .print-pair { grid-template-columns:1fr; }
+  .print-nav { gap:6px; }
+}
+@media screen and (max-width:690px) {
+  #print-preview .print-heading { padding:10px; gap:6px; }
+  .print-title-group { flex-basis:100%; }
+  .print-body { grid-template-columns:100%; grid-template-rows:minmax(0,34%) minmax(0,1fr); }
+  #print-options { border:0; border-bottom:1px solid var(--edge); }
+  .print-pair { grid-template-columns:1fr 1fr; }
+  .print-nav { padding:6px; }
+}
+/* Nur die Seiten der eingebetteten Vorschau gelangen in den Druckdialog. */
+body.print-view { display:flex; flex-direction:row; background:#e2e9ed; }
+.print-thumbs {
+  flex:0 0 145px; overflow:auto; padding:14px 10px; scrollbar-width:thin;
+  background:#f3f6f8; border-right:1px solid #d5e0e6;
+}
+.print-thumbs button { display:block; width:100%; margin-bottom:9px; padding:6px; background:transparent; border:2px solid transparent; }
+.print-thumbs button[aria-current] { background:#dcefeb; color:#0d5152; border-color:#197778; }
+.print-thumbs svg { display:block; width:100%; margin-bottom:4px; background:white; box-shadow:0 1px 3px #16394e30; }
+.print-pages { flex:1; position:relative; overflow:auto; padding:16px; scrollbar-gutter:stable; }
 .print-view .print-page {
-  display:block; width:100%; max-width:286mm; margin:0 auto 14px; background:white;
-  box-shadow:0 2px 6px #17364920;
+  display:block; width:var(--preview-width,100%); margin:0 auto 16px; background:white;
+  box-shadow:0 1px 2px #17364920, 0 5px 14px #17364919;
 }
-@page { size:A4 landscape; margin:5mm; }
+.print-view .print-page:last-child { margin-bottom:0; }
+@media screen and (max-width:650px) {
+  .print-thumbs { flex-basis:94px; padding:9px 5px; }
+}
 @media print {
-  body.print-view { background:white; padding:0; overflow:visible; print-color-adjust:exact; }
+  body.print-view,.print-pages { display:block; width:auto; height:auto; overflow:visible; padding:0; scrollbar-gutter:auto; }
+  body.print-view { background:white; print-color-adjust:exact; }
+  .print-thumbs { display:none; }
   .print-view .print-page {
-    width:286mm; height:199mm; margin:0; box-shadow:none; break-inside:avoid;
+    width:var(--sheet-width); height:var(--sheet-height); margin:0; box-shadow:none; break-inside:avoid;
   }
   .print-view .print-page + .print-page { break-before:page; }
 }
@@ -279,7 +337,7 @@ body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef;
   <div id="panel-left" style="width:304px">
     <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="8" fill="#115762"/><path d="M7 9h10M12 16h12M8 23h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="23" r="3" fill="#7ce7bc"/>
-    </svg><h2>PlantUML Gantt</h2><div class="version">v26.12.2</div></div>
+    </svg><h2>PlantUML Gantt</h2><div class="version">v26.12.4</div></div>
     <div class="io-ctrl stack">
       <div class="row">
         <button class="btn btn-primary" id="btn-open">Datei öffnen</button>
@@ -352,31 +410,93 @@ body.print-view { display:block; height:auto; overflow:auto; background:#e4ebef;
         <button data-export id="btn-export-png" aria-describedby="export-info">PNG</button>
       </div>
       <small id="export-info">Grafik und Druck zeigen sichtbare Beschriftungen und Notizvorschauen. Quelltext und Links entfallen.</small>
-      <button data-export class="btn btn-secondary" id="btn-export-pdf" aria-describedby="export-info">Druckvorschau · A4 / PDF</button>
+      <button data-export class="btn btn-secondary" id="btn-export-pdf" aria-describedby="export-info">Druckvorschau / PDF</button>
     </details>
 
     <dialog id="print-preview" aria-labelledby="print-heading">
-      <div class="toolbar">
-        <h2 id="print-heading">Druckvorschau · A4 quer</h2>
-        <output id="print-status"></output>
+      <header class="toolbar print-heading">
+        <div class="print-title-group">
+          <h2 id="print-heading">Druckvorschau</h2>
+          <output id="print-status" aria-live="polite"></output>
+        </div>
         <button id="print-close">Schließen</button>
         <button class="btn-primary" id="print-now">Drucken / PDF speichern</button>
+      </header>
+      <div class="print-body">
+        <div id="print-options">
+          <label class="stack">Profil
+            <select id="print-profile" aria-describedby="print-profile-hint" autofocus>
+              <option value="overview">Übersicht</option><option value="week">Wochenplanung</option>
+              <option value="detail">Detailplanung</option><option value="wall">Wandplan</option>
+            </select>
+          </label>
+          <small id="print-profile-hint"></small>
+          <div class="print-pair">
+            <label class="stack">Papier
+              <select id="print-paper">
+                <option value="A4">A4 quer</option><option value="A3">A3 quer</option>
+                <option value="A2">A2 quer</option><option value="A1">A1 quer</option><option value="A0">A0 quer</option>
+              </select>
+            </label>
+            <label class="stack">Mindestschrift
+              <select id="print-min">
+                <option value="7">7 pt</option><option value="8" selected>8 pt</option>
+                <option value="9">9 pt</option><option value="10">10 pt</option>
+                <option value="12">12 pt</option><option value="14">14 pt</option><option value="16">16 pt</option>
+              </select>
+            </label>
+          </div>
+          <label class="stack">Aufteilung
+            <select id="print-mode">
+              <option value="auto">Automatisch</option><option value="original">Bildschirmmaßstab</option>
+              <option value="single">Eine Seite</option>
+            </select>
+          </label>
+          <small id="print-hint" hidden>Die Schrift wird sehr klein. Für besser lesbare Texte „Automatisch“ oder größeres Papier wählen.</small>
+          <hr>
+          <h3>Kopf- und Fußzeile</h3>
+          <label class="stack">Projekttitel
+            <input id="print-title" type="text" maxlength="200" autocomplete="off" placeholder="Ohne Titel">
+          </label>
+          <label><input id="print-period" type="checkbox" checked> Zeitraum je Seite</label>
+          <div class="print-logo-row">
+            <input type="file" id="print-logo" accept="image/png,image/jpeg" aria-label="Firmenlogo" hidden>
+            <img id="print-logo-preview" alt="Firmenlogo" hidden>
+            <button id="print-logo-choose">Logo wählen</button>
+            <button id="print-logo-remove" class="text-btn" hidden>Entfernen</button>
+            <small id="print-logo-format">PNG / JPEG bis 4 MB</small>
+            <small id="print-logo-status" role="status"></small>
+          </div>
+          <label class="stack">Planversion
+            <input id="print-version" type="text" maxlength="80" autocomplete="off" placeholder="z. B. 1.2">
+          </label>
+          <label class="stack">Stand <input type="date" id="print-date" autocomplete="off"></label>
+          <label><input id="print-numbers" type="checkbox" checked> Seitenzahlen</label>
+          <small class="print-tip">Im Druckdialog „Als PDF speichern“ wählen. Papierformat übernehmen, Maßstab auf 100 % setzen und Browser-Kopf- und Fußzeilen ausschalten.</small>
+        </div>
+        <div class="print-workspace">
+          <div class="toolbar print-nav">
+            <button id="print-thumbs-toggle" aria-pressed="true" title="Seitenminiaturen ein- oder ausblenden">Miniaturen</button>
+            <div class="row">
+              <button id="print-prev" aria-label="Vorherige Seite" title="Vorherige Seite">‹</button>
+              <label>Seite <select id="print-page"></select></label>
+              <span id="print-total"></span>
+              <button id="print-next" aria-label="Nächste Seite" title="Nächste Seite">›</button>
+            </div>
+            <div class="row">
+              <button id="print-zoom-out" aria-label="Vorschau verkleinern" title="Vorschau verkleinern">−</button>
+              <select id="print-zoom" aria-label="Vorschauzoom">
+                <option value="fit">Ganze Seite</option><option value="width">Seitenbreite</option>
+                <option value="25">25 %</option><option value="50">50 %</option><option value="75">75 %</option>
+                <option value="100">100 %</option><option value="125">125 %</option><option value="150">150 %</option>
+                <option value="200">200 %</option><option value="300">300 %</option>
+              </select>
+              <button id="print-zoom-in" aria-label="Vorschau vergrößern" title="Vorschau vergrößern">+</button>
+            </div>
+          </div>
+          <iframe id="print-frame" title="Druckseiten"></iframe>
+        </div>
       </div>
-      <div class="toolbar" id="print-options">
-        <label>Aufteilung
-          <select id="print-mode"><option value="auto">Automatisch</option><option value="single">Eine Seite</option></select>
-        </label>
-        <label>Mindestschrift
-          <select id="print-min">
-            <option value="7">7 pt</option><option value="8" selected>8 pt</option>
-            <option value="9">9 pt</option><option value="10">10 pt</option>
-          </select>
-        </label>
-        <label class="print-title">Titel <input id="print-title" placeholder="Ohne Titel"></label>
-        <label><input id="print-period" type="checkbox" checked> Zeitraum im Kopf</label>
-        <label><input id="print-numbers" type="checkbox" checked> Seitennummern</label>
-      </div>
-      <iframe id="print-frame" title="Druckseiten"></iframe>
     </dialog>
 
   </div>
@@ -1742,28 +1862,28 @@ const _measureCanvas = (typeof document !== 'undefined' && document.createElemen
   : null;
 const _measureCtx = _measureCanvas && _measureCanvas.getContext ? _measureCanvas.getContext('2d') : null;
 const _measureCache = new Map();
-function approxTextW(s, fs, weight = 400) {
+function approxTextW(s, fs, weight = 400, cache = _measureCache) {
   if (!_measureCtx) return s.length * fs * 0.58;
   const key = `${weight}|${fs}|${s}`;
-  const cached = _measureCache.get(key);
+  const cached = cache?.get(key);
   if (cached !== undefined) return cached;
   _measureCtx.font = `${weight} ${fs}px "Source Sans 3", system-ui, sans-serif`;
   const w = _measureCtx.measureText(s).width;
-  _measureCache.set(key, w);
+  cache?.set(key, w);
   return w;
 }
 
 // Kürzt `text` mit Ellipsis auf `maxW` — gleiches Prinzip wie die Notiz-Spalten-Truncation
 // weiter unten, hier für den äußeren Label-Text (der sonst hart am SVG-Rand geclippt würde).
-function truncateToWidth(text, maxW, fs, weight = 400) {
-  if (approxTextW(text, fs, weight) <= maxW) return text;
+function truncateToWidth(text, maxW, fs, weight = 400, cache = _measureCache) {
+  if (approxTextW(text, fs, weight, cache) <= maxW) return text;
   // Binär nach ganzen Zeichen suchen. So wächst der Mess-Cache bei langen
   // Überschriften nicht um jeden Zwischenstand bis zur passenden Breite.
   const chars = Array.from(text);
   let low = 1, high = chars.length;
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
-    if (approxTextW(chars.slice(0, mid).join('') + '…', fs, weight) <= maxW) low = mid;
+    if (approxTextW(chars.slice(0, mid).join('') + '…', fs, weight, cache) <= maxW) low = mid;
     else high = mid - 1;
   }
   return chars.slice(0, low).join('') + '…';
@@ -1833,12 +1953,12 @@ function chronologicalRows(rows) {
   return ordered;
 }
 
-function effectiveLabelW(items, rows = items.some(it => it.sameRowAs) ? groupRows(items) : items) {
+function effectiveLabelW(items, rows = items.some(it => it.sameRowAs) ? groupRows(items) : items, fontSize = FS) {
   let max = LBL_MIN;
   for (const row of rows) {
     if (!isNode(row)) continue;
     const combined = [row,...(row.overlays || [])].map(itemName).join(' / ');
-    max = Math.max(max,approxTextW(combined, FS) + 20);
+    max = Math.max(max,approxTextW(combined, fontSize) + 20);
   }
   return Math.min(LBL_MAX, Math.round(max));
 }
@@ -1906,7 +2026,12 @@ function drawAxis(g, wStart, wEnd, ppd, labelW, effectiveProjectStart, genericMo
   }
 }
 
-function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeekdays = new Set(), showDeps = false, criticalNodes = new Set(), criticalEdges = new Set(), collapsedSections = new Set(), showNotes = true, openOverrides = new Set(), showCurved = false, timing = null, slackLimit = 3) {
+function chartStyle() {
+  return { C:{ ...C }, FS, FS_SEC, ROW_H, SEC_H, SUB_H, BAR_H, BAND_H, today:new Date() };
+}
+
+function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeekdays = new Set(), showDeps = false, criticalNodes = new Set(), criticalEdges = new Set(), collapsedSections = new Set(), showNotes = true, openOverrides = new Set(), showCurved = false, timing = null, slackLimit = 3, style = chartStyle()) {
+  const { C, FS, FS_SEC, ROW_H, SEC_H, SUB_H, BAR_H, BAND_H } = style;
   const items = parsed.rawItems;
 
   // Direkte Vorgänger/Nachfolger pro Task/Milestone aus afterTask + dep-Pfeilen.
@@ -1973,7 +2098,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   let noteW = hasNotes ? NOTE_W : 0;
   const graph = parsed.graph ?? projectGraph(items);
   const groups = groupRows(items,graph);
-  const labelW = effectiveLabelW(items,groups);
+  const labelW = effectiveLabelW(items,groups,FS);
 
   const genericMode = !!(parsed.projectStart && parsed.projectStart.getFullYear() === 1900);
   // Abschnitt und Achsenbeginn bleiben beim Ausblenden von Meilensteinen
@@ -2123,7 +2248,7 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
   }
 
   // Today line
-  const today = new Date();
+  const today = style.today;
   if (today > wStart && today < wEnd) {
     const tx = labelW + daysBetween(wStart, today) * ppd;
     g.push(`<line x1="${tx}" y1="${hdrH}" x2="${tx}" y2="${totalH}" stroke="${C.today}" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.6"/>`);
@@ -2550,7 +2675,9 @@ function buildSVG(parsed, wStart, wEnd, ppd, closedDates = new Set(), closedWeek
 
   g.push('</g></svg>');
   // Die endgültige Breite steht nach der Pfeilführung fest.
-  g.unshift(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${totalW}" height="${totalH}" data-hdrh="${hdrH}" data-labelw="${labelW}" data-notew="${noteW}" data-rowends="${rows.filter(r => !r.isOverlay).map(r => r.y + r.h).join('|')}"`,
+  const printRows = rows.filter(r => !r.isOverlay);
+  g.unshift(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${totalW}" height="${totalH}" data-hdrh="${hdrH}" data-labelw="${labelW}" data-notew="${noteW}"`,
+            ` data-rowends="${printRows.map(r => r.y + r.h).join('|')}" data-rowtypes="${printRows.map(r => r.type).join('|')}"`,
             ` style="font-family:${FONT};font-size:${FS}px;display:block"`,
             ` text-rendering="geometricPrecision">`);
   return g.join('');
@@ -3190,16 +3317,21 @@ function centerSelection() {
   else wrap.scrollLeft = 0;
 }
 
-function paintSelection() {
-  const wrap = byId('svg-wrap');
+function chartSelection() {
   const item = selection.results[selection.index];
   const node = item && isNode(item);
   const host = item?.sameRowAs && state.graph.byNameOrLabel.get(item.sameRowAs);
-  byId('inspector').hidden = !item;
   const mode = node ? byId('focus-mode').value : 'none';
   const focus = node && mode !== 'none';
   const keys = focus ? focusKeys(state.graph,item.name,mode)
     : selection.group ? new Set(selection.results.map(it => it.name)) : null;
+  return { item, node, host, mode, focus, keys, constraints:state.graph?.constraints };
+}
+
+function paintSelection() {
+  const current = chartSelection();
+  const {item, node, focus} = current;
+  byId('inspector').hidden = !item;
   if (item) {
     byId('inspect-name').textContent = selection.group === 'next'
       ? itemName(item)+' · '+dateLabel(item.date) : itemName(item);
@@ -3208,6 +3340,12 @@ function paintSelection() {
     byId('focus-mode').disabled = !node;
     byId('edge-legend').hidden = !focus;
   }
+  paintChartSelection(byId('svg-wrap'), current);
+  for (const button of byId('overview').querySelectorAll('[data-group]'))
+    button.setAttribute('aria-pressed',String(button.dataset.group === selection.group));
+}
+
+function paintChartSelection(wrap, {item, node, host, mode, focus, keys, constraints}) {
   for (const el of wrap.querySelectorAll('[data-key],[data-row],[data-section-name],[data-subsection]')) {
     const name = el.dataset.key ?? el.dataset.row;
     const match = node ? (name === item.name || (host && el.dataset.combined && el.dataset.row === host.name))
@@ -3222,10 +3360,8 @@ function paintSelection() {
       (mode !== 'direct' || from === item.name || to === item.name);
     arrow.classList.toggle('context',active);
     arrow.classList.toggle('muted',!!keys && !active);
-    arrow.classList.toggle('visual',active && !state.graph.constraints.get(from)?.has(to));
+    arrow.classList.toggle('visual',active && !constraints.get(from)?.has(to));
   }
-  for (const button of byId('overview').querySelectorAll('[data-group]'))
-    button.setAttribute('aria-pressed',String(button.dataset.group === selection.group));
 }
 
 function searchProject() {
@@ -3394,7 +3530,7 @@ function render() {
     viewEnd = extendForOuterLabels(inRange, state.wStart, state.wEnd, () => state.ppd);
   }
   if (window.__resetDepHover) window.__resetDepHover();
-  let svg;
+  let svg, printSource;
   try {
     const showMS    = document.getElementById('chk-milestones').checked;
     const showNotes = document.getElementById('chk-notes').checked;
@@ -3414,9 +3550,16 @@ function render() {
       chronological:byId('chk-chronological').checked};
     const cn = showCrit ? state.cp.criticalNodes : new Set();
     const ce = showCrit ? state.cp.criticalEdges : new Set();
-    svg = buildSVG(parsedView, state.wStart, viewEnd, state.ppd,
-                   state.parsed.closedDates, state.parsed.closedWeekdays, showDeps, cn, ce,
-                   state.collapsedSections, showNotes, state.parsed.openOverrides, showCurved, showCrit ? state.cp.timing : null, state.slackLimit);
+    // Beim Neuzeichnen für ein Blatt ausschließlich die Zeitachse ändern.
+    const start = state.wStart, style = chartStyle();
+    const args = [parsedView.closedDates, parsedView.closedWeekdays, showDeps, cn, ce,
+      new Set(state.collapsedSections), showNotes, parsedView.openOverrides, showCurved,
+      showCrit ? state.cp.timing : null, state.slackLimit, style];
+    const draw = ppd => buildSVG(parsedView, start, viewEnd, ppd, ...args);
+    svg = draw(state.ppd);
+    printSource = { draw, start, ppd:state.ppd, style, days:daysBetween(start,viewEnd),
+      title:parsedView.title, origin:parsedView.projectStart || parsedView.graph.inferredStart,
+      generic:parsedView.projectStart?.getFullYear() === 1900 ? parsedView.projectStart : null };
   } catch (e) {
     // Render-Fehler: bestehendes SVG NICHT antasten, nur Warnung anzeigen.
     showWarnings([], 'Render-Fehler: ' + (e.message || e));
@@ -3433,6 +3576,7 @@ function render() {
   // Sticky overlays: header row (top) + label column (left)
   const chartSvg = svgWrap.querySelector('svg');
   if (chartSvg) {
+    chartSvg.printSource = printSource;
     const totalH = +chartSvg.getAttribute('height');
     const totalW = +chartSvg.getAttribute('width');
     const hdrH   = +chartSvg.getAttribute('data-hdrh');
@@ -3443,6 +3587,7 @@ function render() {
     function stickyPart(part, width, height, y, selector) {
       const slice = chartSvg.cloneNode(false);
       slice.removeAttribute('data-rowends');
+      slice.removeAttribute('data-rowtypes');
       slice.removeAttribute('id');
       slice.setAttribute('viewBox', `0 ${y} ${width} ${height}`);
       slice.setAttribute('width', width);
@@ -3820,12 +3965,14 @@ function dl(blob, name) {
 
 // Nur die im Renderer verwendeten Zeichenformen und ihre sichtbaren Eigenschaften
 // übernehmen. Linkziele, Volltexte, Metadaten und ausgeblendete Diagnose bleiben lokal.
-function cleanSVG(source) {
+function hideExportDiagnostics() {
+  return _warnDismissed || document.body.classList.contains('presenting');
+}
+function cleanSVG(source, hideDiagnostics = hideExportDiagnostics(), fontSize = FS) {
   const allowed = new Set('svg g a text rect polygon line path'.split(' '));
   const attributes = new Set(('xmlns width height x y x1 y1 x2 y2 rx ry dy d points fill opacity ' +
     'stroke stroke-width stroke-linejoin stroke-linecap stroke-dasharray font-size font-weight ' +
     'text-anchor text-rendering text-decoration').split(' '));
-  const hideDiagnostics = _warnDismissed || document.body.classList.contains('presenting');
   const clone = source.cloneNode(true);
   // Nur die dauerhaft ausgewählte Ansicht übernehmen. Die CSS-Klassen selbst
   // und vorübergehende Maus- oder Tastaturmarkierungen bleiben in der App.
@@ -3862,7 +4009,7 @@ function cleanSVG(source) {
   }
   clean(clone);
   clone.setAttribute('font-family', FONT);
-  clone.setAttribute('font-size', FS);
+  clone.setAttribute('font-size', fontSize);
   return clone;
 }
 
@@ -3948,23 +4095,88 @@ async function loadEmbeddedFont() {
   return _fontCSS;
 }
 
-// A4 quer, 5 mm Rand und 1 mm Reserve für die Rundung des Druckdialogs.
-const PAPER_W = 286 * 96 / 25.4, PAPER_H = 199 * 96 / 25.4;
+// Querformat, 5 mm Rand und 1 mm Reserve für die Rundung im Druckdialog.
+const PAPER_SIZES = { A4:[297,210], A3:[420,297], A2:[594,420], A1:[841,594], A0:[1189,841] };
 const MAX_PAGES = 80;
-function printLayout(plan, minPt, header) {
-  const { width, height, labelW, noteW, hdrH, ppd, minFont, rowEnds } = plan;
-  const top = header ? 34 : 0;
-  const fit = Math.min(PAPER_W / width, (PAPER_H - top) / height);
+function printPaper(name = 'A4') {
+  if (!Object.hasOwn(PAPER_SIZES, name)) name = 'A4';
+  const [mmW, mmH] = PAPER_SIZES[name];
+  return { name, mmW, mmH, width:(mmW-11)*96/25.4, height:(mmH-11)*96/25.4 };
+}
+
+// Für jede Zeile den besten Restplan merken. Zuerst die Seitenzahl minimieren,
+// dann Überschriften bei ihren Aufgaben halten, Abschnittswechsel bevorzugen
+// und schließlich die belegte Höhe möglichst gleichmäßig verteilen.
+function printRowSlices({hdrH, height, rowEnds, rowTypes = []}, limit, maxPages) {
+  if (limit < 0 || height - hdrH > maxPages * limit) return null;
+  if (height - hdrH <= limit) return [[hdrH, height]];
+  const y = [hdrH, ...rowEnds], n = rowEnds.length;
+  const best = [];
+  best[n] = { pages:0, cost:0, squares:0 };
+  for (let i = n-1; i >= 0; i--) {
+    let winner = null;
+    for (let j = i+1; j <= n && y[j] - y[i] <= limit; j++) {
+      const rest = best[j];
+      if (!rest || rest.pages >= maxPages) continue;
+      const next = rowTypes[j], prev = rowTypes[j-1];
+      const orphan = (prev === 'section' || prev === 'subsection') &&
+        next !== 'section' && !(prev === 'subsection' && next === 'subsection');
+      const penalty = j === n || next === 'section' ? 0 :
+        orphan ? 2*MAX_PAGES+1 : next === 'subsection' ? 1 : 2;
+      const pages = rest.pages+1, cost = rest.cost+penalty;
+      const squares = rest.squares + (y[j]-y[i])**2;
+      if (!winner || pages < winner.pages || (pages === winner.pages &&
+          (cost < winner.cost || (cost === winner.cost && squares <= winner.squares)))) {
+        winner = { pages, cost, squares, next:j };
+      }
+    }
+    best[i] = winner;
+  }
+  if (!best[0]) return null;
+  const rows = [];
+  for (let i = 0; i < n; i = best[i].next) rows.push([y[i], y[best[i].next]]);
+  return rows;
+}
+
+function printMargins(paper, minPt, header, footer) {
+  const captionScale = Math.max(1, minPt/10, Math.sqrt(paper.width / printPaper().width));
+  const top = header ? 34 * captionScale : 0, bottom = footer ? 26 * captionScale : 0;
+  return { captionScale, top, bottom, available:paper.height - top - bottom };
+}
+
+// Anzahl erreichbarer Montagswechsel ab einer Tagesgrenze, einschließlich
+// der Grenze selbst. Bei der minimalen Spaltenzahl ist insgesamt weniger als
+// eine Spalte frei. Der nächste Schnitt liegt daher immer weiter rechts.
+// Für jeden weiteren Tag kommt nur ein möglicher Folgeschnitt hinzu.
+function printWeekScores(start, days, capacity, count) {
+  const scores = [];
+  for (let i = count-1; i > 0; i--) {
+    const level = scores[i] = new Map();
+    let tail = 0;
+    for (let day = days-(count-i)*capacity; day <= i*capacity; day++) {
+      tail = Math.max(tail, scores[i+1]?.get(day+capacity) ?? 0);
+      level.set(day, tail + Number((start.getDay()+day)%7 === 1));
+    }
+  }
+  return scores;
+}
+
+function printLayout(plan, minPt, header, paper = printPaper(), footer = false, preferMonday = false) {
+  const { width, height, labelW, noteW, hdrH, ppd, minFont } = plan;
+  const { captionScale, top, bottom, available } = printMargins(paper, minPt, header, footer);
+  const fit = Math.min(paper.width / width, available / height);
   const scale = Math.max(fit, minPt * 96 / 72 / minFont);
+  const layout = { paper, scale, top, bottom, captionScale };
   const right = width - noteW;
-  if (scale === fit) return { scale, top, columns: [[labelW, right]], rows: [[hdrH, height]] };
+  if (scale === fit) return { ...layout, columns:[[labelW, right]], rows:[[hdrH, height]] };
 
   // Auf jeder Seite die Achse, Aufgaben und ggf. die Notizspalte wiederholen.
   // Nur zwischen Tagen und vollständigen Zeilen trennen, auch bei Überlagerungen.
   const days = Math.round((right - labelW) / ppd);
-  const capacity = Math.floor((PAPER_W / scale - labelW - noteW) / ppd);
+  const capacity = Math.floor((paper.width / scale - labelW - noteW) / ppd + 1e-8);
   const n = Math.ceil(days / capacity);
   if (capacity < 1 || !Number.isFinite(n) || n < 1 || n > MAX_PAGES) return null;
+  const weeks = preferMonday ? printWeekScores(plan.start, days, capacity, n) : [];
   const columns = [];
   let first = 0;
   for (let i = 0; i < n; i++) {
@@ -3972,50 +4184,114 @@ function printLayout(plan, minPt, header) {
     // Die verbleibenden Spalten müssen mit der gleichen Seitenzahl auskommen.
     const remaining = n - i - 1;
     const middle = Math.round(first + (days-first)/(remaining+1));
-    const low = Math.max(first + 1, days - capacity*remaining, middle - 8);
-    const high = Math.min(days - remaining, first + capacity, middle + 8);
-    let last = middle, best = Infinity;
+    const scores = weeks[i+1];
+    const low = scores ? days - capacity*remaining : Math.max(first + 1, days - capacity*remaining, middle - 8);
+    const high = scores ? first + capacity : Math.min(days - remaining, first + capacity, middle + 8);
+    let last = middle, best = Infinity, mondays = -1;
     for (let day = low; day <= high; day++) {
+      const score = scores?.get(day) ?? 0;
+      if (score < mondays) continue;
       const x = labelW + day*ppd;
       let cost = Math.abs(day-middle);
       for (const block of plan.blocks || []) {
         if (block.left < x && x < block.right) cost += 10;
       }
-      if (cost < best) { last = day; best = cost; }
+      if (score > mondays || cost < best) { last = day; best = cost; mondays = score; }
     }
     columns.push([labelW + first*ppd, labelW + last*ppd]);
     first = last;
   }
-  const limit = (PAPER_H - top) / scale - hdrH;
-  const rows = [];
-  let start = hdrH, last = hdrH;
-  for (const end of rowEnds) {
-    if (end - last > limit) return null;
-    if (end - start > limit) {
-      rows.push([start, last]);
-      if ((rows.length + 1) * n > MAX_PAGES) return null;
-      start = last;
-    }
-    last = end;
-  }
-  rows.push([start, height]);
-  return { scale, top, columns, rows };
+  const rows = printRowSlices(plan, available / scale - hdrH, Math.floor(MAX_PAGES / n));
+  return rows && { ...layout, columns, rows };
 }
 
-let printPlan = null;
+const PRINT_PROFILES = {
+  overview: { paper:'A4', minPt:8, minPpd:1, maxPpd:19, hint:'Passt die Zeitachse an die Blattbreite an.' },
+  week: { paper:'A4', minPt:9, minPpd:10, maxPpd:19, hint:'Beginnt Folgeseiten möglichst am Montag.' },
+  detail: { paper:'A3', minPt:9, minPpd:30, maxPpd:60, hint:'Zeigt die einzelnen Tage des Plans.' },
+  wall: { paper:'A1', minPt:14, minPpd:6, maxPpd:60, hint:'Große Schrift zum Lesen aus der Entfernung.' },
+};
+let printSession = null, printPlan = null;
+
+function choosePrintProfile(name) {
+  const profile = PRINT_PROFILES[name];
+  byId('print-profile').value = name;
+  byId('print-profile-hint').textContent = profile.hint;
+  byId('print-paper').value = profile.paper;
+  byId('print-min').value = profile.minPt;
+  byId('print-mode').value = 'auto';
+}
+
+// Breite der festen Spalten abziehen und nur die Tagesbreite anpassen.
+// Bei kurzen Plänen den bisherigen Ausschnitt samt Tagesraster erhalten.
+function printDensity(plan, profile, paper, minPt, available) {
+  const density = scale => ((paper.width - 1) / scale - plan.labelW - plan.noteW) / plan.days;
+  const fit = density(minPt / .75 / plan.minFont);
+  // Auf großen Blättern die freie Höhe für größere Schrift nutzen. Bei kurzen
+  // Plänen oder ohnehin schmalen Tagen die Zeitachse dafür nicht weiter stauchen.
+  const balanced = Math.max(10, density(available / plan.height));
+  const max = plan.days < 28 && profile === PRINT_PROFILES.overview
+    ? Math.max(25,plan.ppd) : Math.min(profile.maxPpd,balanced);
+  return Math.max(profile.minPpd, Math.floor(1000 * Math.min(max,fit)) / 1000);
+}
+
+function printProjection(session, ppd) {
+  if (ppd === session.original.ppd) return session.original;
+  if (ppd === session.projection?.ppd) return session.projection;
+  const el = new DOMParser().parseFromString(session.draw(ppd), 'image/svg+xml').documentElement;
+  if (el.localName !== 'svg') throw new Error('Druckgrafik konnte nicht gezeichnet werden.');
+  const measure = document.createElement('div');
+  measure.className = 'print-measure';
+  measure.inert = true;
+  measure.append(el);
+  byId('svg-wrap').append(measure);
+  try {
+    paintChartSelection(el, session.selection);
+    session.projection = measurePrintChart(el, session, ppd);
+    return session.projection;
+  } finally { measure.remove(); }
+}
+
+function fitPrintChart(session, paper, minPt, meta) {
+  const original = session.original;
+  if (byId('print-mode').value !== 'auto') return original;
+  const profile = PRINT_PROFILES[byId('print-profile').value];
+  const { available } = printMargins(paper, minPt, meta.header, meta.footer);
+  const ppd = printDensity(original, profile, paper, minPt, available);
+  const plan = printProjection(session, ppd);
+  // Ein dichteres Raster kann eine andere kleinste Achsenschrift haben.
+  const adjusted = printDensity(plan, profile, paper, minPt, available);
+  return adjusted < ppd ? printProjection(session, adjusted) : plan;
+}
 
 // Eine bereinigte Grafik im Dokument. Jede Seite nutzt Ausschnitte daraus für
 // Kopf, linke Beschriftung, Zeitfenster und ggf. Notizen. Der Maßstab bleibt gleich.
-function printPage(plan, layout, column, row, headline, caption) {
+function printPage(plan, layout, column, row, index, info) {
   const { width, labelW, noteW, hdrH } = plan;
   const [left, right] = column, [start, end] = row;
-  const { scale, top } = layout;
-  const x = (PAPER_W - (labelW + right - left + noteW) * scale) / 2;
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" class="print-page" viewBox="0 0 ' +
-    PAPER_W + ' ' + PAPER_H + '" font-family="' + FONT + '" fill="#173649"><defs/>' +
-    '<text x="0" y="21" font-size="18" font-weight="700">' + esc(headline) + '</text>' +
-    '<text x="' + PAPER_W + '" y="21" text-anchor="end" font-size="15">' + esc(caption) + '</text>' +
-    '<g transform="translate(' + x + ' ' + top + ') scale(' + scale + ')">';
+  const { scale, top, bottom, paper, captionScale } = layout;
+  const x = (paper.width - (labelW + right - left + noteW) * scale) / 2;
+  const edge = paper.width / captionScale;
+  const { logo, period, number } = info;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" class="print-page" viewBox="0 0 ${paper.width} ${paper.height}" font-family="${FONT}" fill="#173649">`;
+  if (index === 1) {
+    svg += '<defs>';
+    if (logo) svg += `<image id="print-logo-image" width="${logo.width}" height="26" href="${esc(logo.url)}" preserveAspectRatio="xMinYMid meet"/>`;
+    svg += '</defs>';
+  }
+  svg += `<g id="print-sheet-${index}">`;
+  if (top) {
+    svg += `<g class="print-head" transform="scale(${captionScale})">`;
+    if (logo) svg += '<use href="#print-logo-image"/>';
+    svg += `<text class="print-name" x="${logo ? logo.width+12 : 0}" y="20" font-size="18" font-weight="700"/>` +
+      `<text x="${edge}" y="20" font-size="14" fill="#435e70" text-anchor="end">${esc(period)}</text></g>`;
+  }
+  if (bottom) {
+    svg += `<g class="print-foot" transform="translate(0 ${paper.height-bottom}) scale(${captionScale})" font-size="14" fill="#435e70">` +
+      `<line x1="0" x2="${edge}" y1="4" y2="4" stroke="#cad6de"/>` +
+      `<text class="print-revision" x="0" y="21"/><text x="${edge}" y="21" text-anchor="end" font-weight="600">${esc(number)}</text></g>`;
+  }
+  svg += `<g transform="translate(${x} ${top}) scale(${scale})">`;
   const parts = [[0, labelW], [left, right]];
   if (noteW) parts.push([width - noteW, width]);
   let dx = 0;
@@ -4036,25 +4312,75 @@ function printPage(plan, layout, column, row, headline, caption) {
     }
     dx += b - a;
   }
-  return new DOMParser().parseFromString(svg + '</g></svg>', 'image/svg+xml').documentElement;
+  return new DOMParser().parseFromString(svg + '</g></g></svg>', 'image/svg+xml').documentElement;
+}
+
+function printMetadata() {
+  const title = byId('print-title').value.trim(), version = byId('print-version').value.trim();
+  const date = byId('print-date').value;
+  const revision = [version && 'Version ' + version, date && 'Stand ' + dateLabel(parseDate(date))].filter(Boolean).join('   ·   ');
+  const period = byId('print-period').checked, numbers = byId('print-numbers').checked;
+  const logo = printSession.logo;
+  return { title, period, numbers, revision, logo, header:!!(title || period || logo), footer:!!(revision || numbers) };
+}
+
+// Texte ändern ohne den gesamten Seitenstapel bei jedem Tastendruck neu zu bauen.
+function updatePrintText() {
+  const { layout, pages } = printSession;
+  if (!layout) return renderPrintPreview();
+  const meta = printMetadata();
+  if (meta.header !== !!layout.top || meta.footer !== !!layout.bottom) return renderPrintPreview();
+  const width = layout.paper.width / layout.captionScale;
+  const room = width - (meta.logo ? meta.logo.width+12 : 0) - (meta.period ? 260 : 0);
+  // Auch Zwischenstände der Eingaben dürfen nicht im Messcache verbleiben.
+  const title = truncateToWidth(meta.title, room, 18, 700, null);
+  const revision = truncateToWidth(meta.revision, width - (meta.numbers ? 130 : 0), 14, 400, null);
+  for (const el of pages.querySelectorAll('.print-name')) el.textContent = title;
+  for (const el of pages.querySelectorAll('.print-revision')) el.textContent = revision;
+  pages.ownerDocument.title = meta.title || 'Projektplan';
+}
+
+function printThumbnail(doc, page, index) {
+  const button = doc.createElement('button');
+  button.setAttribute('aria-label','Seite ' + index + ' anzeigen');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" font-family="' + FONT +
+    '" viewBox="' + page.getAttribute('viewBox') + '"><use href="#print-sheet-' + index + '"/></svg>';
+  button.append(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, String(index));
+  button.addEventListener('click', () => goToPrintPage(index));
+  return button;
 }
 
 function renderPrintPreview() {
-  const plan = printPlan;
-  if (!plan) return;
-  const doc = byId('print-frame').contentDocument;
+  const session = printSession;
+  if (!session) return;
+  const { pages, thumbs } = session;
+  const doc = pages.ownerDocument;
   const single = byId('print-mode').value === 'single';
+  const paper = printPaper(byId('print-paper').value);
+  const minPt = single ? 0 : +byId('print-min').value;
+  const status = byId('print-status'), meta = printMetadata();
   byId('print-min').disabled = single;
-  const title = byId('print-title').value.trim();
-  const period = byId('print-period').checked, numbers = byId('print-numbers').checked;
-  const layout = printLayout(plan, single ? 0 : +byId('print-min').value, title || period || numbers);
-  doc.body.replaceChildren();
-  byId('print-now').disabled = !layout;
-  if (!layout) {
-    byId('print-status').textContent = 'Aufteilung nicht möglich (max. ' + MAX_PAGES +
-      ' Seiten). Bitte Zoom oder Mindestschrift verringern.';
+  byId('print-now').disabled = true;
+  byId('print-hint').hidden = true;
+  status.classList.remove('error');
+  pages.replaceChildren();
+  thumbs.replaceChildren();
+  session.layout = null;
+  try {
+    printPlan = fitPrintChart(session, paper, minPt, meta);
+    const weekly = byId('print-mode').value === 'auto' && byId('print-profile').value === 'week' && !printPlan.generic;
+    session.layout = printLayout(printPlan, minPt, meta.header, paper, meta.footer, weekly);
+    if (!session.layout) throw new Error('Aufteilung nicht möglich (max. ' + MAX_PAGES +
+      ' Seiten). Größeres Papier oder kleinere Mindestschrift wählen.');
+  } catch (e) {
+    status.classList.add('error');
+    status.textContent = e.message;
+    updatePrintNavigation(0);
     return;
   }
+  const plan = printPlan, layout = session.layout;
+  session.pageStyle.textContent = '@page { size:' + paper.mmW + 'mm ' + paper.mmH + 'mm; margin:5mm; }' +
+    ':root { --sheet-width:' + (paper.mmW-11) + 'mm; --sheet-height:' + (paper.mmH-11) + 'mm; }';
   const count = layout.rows.length * layout.columns.length;
   // Ein Balken kann über die Seitenkante reichen. Seine Beschriftung bleibt
   // auf einer Seite und wird bei Bedarf gekürzt. Links steht der Zeilenname.
@@ -4064,34 +4390,127 @@ function renderPrintPreview() {
     const width = centered ? 2 * Math.min(x - column[0], column[1] - x) : column[1] - x;
     el.textContent = fitOuterLabel(label,width - 3,size,weight) || '';
   }
-  const pt = (layout.scale * plan.minFont * 72 / 96).toLocaleString('de-DE', { maximumFractionDigits: 1 });
-  byId('print-status').textContent = count + (count === 1 ? ' Seite' : ' Seiten') + ' · kleinste Schrift ' + pt + ' pt';
-  const heading = truncateToWidth(title.slice(0, 200), PAPER_W - 360, 18, 700);
+  const points = layout.scale * plan.minFont * .75;
+  const pt = points.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  status.textContent = count + (count === 1 ? ' Seite' : ' Seiten') + ' · ' +
+    paper.name + ' quer · kleinste Schrift im Plan ' + pt + ' pt';
+  byId('print-hint').hidden = !single || points >= 8;
   const date = day => plan.generic ? 'T' + (day + daysBetween(plan.generic, plan.start) + 1)
     : dateToISO(addDays(plan.start, day));
   let index = 0;
   for (const row of layout.rows) {
     for (const column of layout.columns) {
-      const caption = [];
       index++;
-      if (period) {
-        const [from, to] = column.map(x => Math.round((x - plan.labelW) / plan.ppd));
-        caption.push(date(from) + ' – ' + date(to - 1));
-      }
-      if (numbers) caption.push(index + ' / ' + count);
-      const page = printPage(plan, layout, column, row, heading, caption.join('   ·   '));
-      doc.body.append(page);
+      const [from, to] = column.map(x => Math.round((x - plan.labelW) / plan.ppd));
+      const info = {
+        logo:meta.logo,
+        period:meta.period ? date(from) + ' – ' + date(to - 1) : '',
+        number:meta.numbers ? 'Seite ' + index + ' / ' + count : '',
+      };
+      const page = printPage(plan, layout, column, row, index, info);
       if (index === 1) page.querySelector('defs').append(plan.svg);
+      pages.append(page);
+      thumbs.append(printThumbnail(doc, page, index));
     }
+  }
+  updatePrintText();
+  updatePrintNavigation(count);
+  byId('print-now').disabled = !!session.loading;
+}
+
+function updatePrintNavigation(count) {
+  const selector = byId('print-page');
+  selector.replaceChildren();
+  for (let n = 1; n <= count; n++) selector.add(new Option(String(n), String(n)));
+  byId('print-total').textContent = 'von ' + count;
+  for (const id of ['print-page','print-zoom','print-zoom-in','print-zoom-out','print-prev','print-next','print-thumbs-toggle'])
+    byId(id).disabled = !count;
+  resizePrintPreview();
+}
+
+function markPrintPage(index) {
+  const { thumbs } = printSession;
+  printSession.page = index;
+  byId('print-page').value = index;
+  byId('print-prev').disabled = index <= 1;
+  byId('print-next').disabled = index >= thumbs.childElementCount;
+  thumbs.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const current = thumbs.children[index-1];
+  current.setAttribute('aria-current','page');
+  if (thumbs.hidden) return;
+  const box = current.getBoundingClientRect();
+  if (box.top < 0) thumbs.scrollTop += box.top - 10;
+  else if (box.bottom > thumbs.clientHeight) thumbs.scrollTop += box.bottom - thumbs.clientHeight + 10;
+}
+
+function goToPrintPage(index) {
+  if (!printSession?.layout) return;
+  const { pages } = printSession;
+  const n = Math.min(pages.childElementCount, Math.max(1,index));
+  pages.scrollTop = (n-1) * printSession.stride;
+  // Bei kleinem Zoom teilen sich die letzten Seiten denselben Scrollanschlag.
+  // Ein später eintreffendes Scrollereignis soll die Seitenwahl beibehalten.
+  printSession.scrollTop = pages.scrollTop;
+  markPrintPage(n);
+}
+
+function trackPrintScroll() {
+  if (!printSession?.layout) return;
+  const { pages, stride } = printSession;
+  if (pages.scrollTop === printSession.scrollTop) return;
+  printSession.scrollTop = pages.scrollTop;
+  const atEnd = pages.scrollTop > 0 && pages.scrollTop + pages.clientHeight >= pages.scrollHeight - 1;
+  const index = atEnd ? pages.childElementCount :
+    1 + Math.floor((pages.scrollTop + Math.min(stride, pages.clientHeight)/2) / stride);
+  if (index !== printSession.page) markPrintPage(index);
+}
+
+function resizePrintPreview() {
+  if (!printSession?.layout) return;
+  const { pages, page, layout:{paper} } = printSession;
+  const zoom = byId('print-zoom').value;
+  const width = Math.max(1, pages.clientWidth - 32);
+  const height = Math.max(1, pages.clientHeight - 32);
+  const size = zoom === 'fit' ? Math.min(width, height * paper.width / paper.height)
+    : zoom === 'width' ? width : paper.width * Number(zoom) / 100;
+  pages.style.setProperty('--preview-width', Math.floor(size) + 'px');
+  printSession.stride = pages.firstElementChild.getBoundingClientRect().height + 16;
+  printSession.zoom = size * 100 / paper.width;
+  byId('print-zoom-in').disabled = printSession.zoom >= 300;
+  byId('print-zoom-out').disabled = printSession.zoom <= 25;
+  pages.scrollLeft = 0;
+  goToPrintPage(page);
+}
+
+function stepPrintZoom(direction) {
+  const select = byId('print-zoom');
+  const values = [...select.options].map(opt => Number(opt.value)).filter(Boolean);
+  if (direction < 0) values.reverse();
+  const next = values.find(value => direction * (value - printSession.zoom) > .01);
+  if (next) {
+    select.value = next;
+    resizePrintPreview();
   }
 }
 
-function exportPDF() {
-  const el = byId('svg-wrap').querySelector(':scope > svg');
-  if (!el) return;
-  // Ansicht beim Öffnen fixieren. Auch ein Auto-Reload während der Vorschau darf
-  // Seitenzahl, Datumsangaben und Grafik nicht auseinanderlaufen lassen.
-  const svg = cleanSVG(el);
+function printKeydown(event) {
+  if (!byId('print-preview').open) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    byId('print-preview').close();
+  } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+    event.preventDefault();
+    byId('print-now').click();
+  } else if (!event.target.matches?.('input,select') && (event.key === 'PageDown' || event.key === 'PageUp')) {
+    event.preventDefault();
+    goToPrintPage(printSession.page + (event.key === 'PageDown' ? 1 : -1));
+  }
+}
+
+function measurePrintChart(el, session, ppd) {
+  const { start, origin, generic, days, style:{ FS, BAND_H, C } } = session;
+  const svg = cleanSVG(el, session.hideDiagnostics, FS);
   svg.id = 'print-chart';
   const labelW = +el.dataset.labelw, hdrH = +el.dataset.hdrh;
   const width = +el.getAttribute('width'), noteW = +el.dataset.notew;
@@ -4114,26 +4533,121 @@ function exportPDF() {
     }
     minFont = Math.min(minFont, size);
   }
-  const origin = state.parsed.projectStart || state.graph.inferredStart;
-  const generic = state.parsed.projectStart?.getFullYear() === 1900 ? origin : null;
-  const days = Math.round((width - labelW - noteW) / state.ppd);
-  printPlan = {
-    svg, labelW, hdrH, minFont, ppd: state.ppd, start: state.wStart,
-    origin, generic, axis:getBands(state.ppd, days, !!generic),
+  return {
+    svg, labelW, hdrH, minFont, ppd, start, days,
+    origin, generic, axis:getBands(ppd, days, !!generic),
     fontSize:FS, bandHeight:BAND_H, colors:{...C},
     labels, blocks, width, noteW, height: +el.getAttribute('height'),
     rowEnds: el.dataset.rowends.split('|').filter(Boolean).map(Number),
+    rowTypes: el.dataset.rowtypes.split('|').filter(Boolean),
   };
-  byId('print-title').value = state.parsed.title || '';
+}
+
+// Ein lokales Logo nur als Bildpunkte übernehmen. Pfad, Metadaten und Originaldatei
+// verlassen den Rechner nicht und werden beim Schließen der Vorschau verworfen.
+async function decodePrintLogo(file) {
+  if (file.size > 4 * 1024 * 1024) throw new Error('Das Logo darf höchstens 4 MB groß sein.');
+  const bytes = new Uint8Array(await file.slice(0,8).arrayBuffer());
+  const png = [137,80,78,71,13,10,26,10].every((v,i) => bytes[i] === v);
+  const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (!png && !jpeg) throw new Error('Bitte eine PNG- oder JPEG-Datei wählen.');
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw new Error('Das Logo ist nicht lesbar. Bitte ein anderes PNG oder JPEG wählen.');
+  try {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 900/bitmap.width, 260/bitmap.height);
+    canvas.width = Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height = Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return { url:canvas.toDataURL('image/png'), width:Math.min(110, 26*canvas.width/canvas.height) };
+  } finally { bitmap.close(); }
+}
+
+function showPrintLogo(logo) {
+  const img = byId('print-logo-preview');
+  if (logo) img.src = logo.url;
+  else img.removeAttribute('src');
+  img.hidden = byId('print-logo-remove').hidden = !logo;
+  byId('print-logo-format').hidden = !!logo;
+  byId('print-logo-choose').textContent = logo ? 'Ersetzen' : 'Logo wählen';
+  byId('print-logo').value = '';
+  byId('print-logo-status').textContent = '';
+}
+
+async function changePrintLogo(file) {
+  const session = printSession;
+  if (!session) return;
+  const token = session.loading = Symbol();
+  byId('print-now').disabled = true;
+  byId('print-logo-status').textContent = file ? 'Logo wird geladen …' : '';
+  try {
+    const logo = file ? await decodePrintLogo(file) : null;
+    if (session !== printSession || token !== session.loading) return;
+    session.logo = logo;
+    showPrintLogo(logo);
+    renderPrintPreview();
+  } catch (e) {
+    if (session !== printSession || token !== session.loading) return;
+    byId('print-logo').value = '';
+    byId('print-logo-status').textContent = e.message;
+  } finally {
+    if (session === printSession && token === session.loading) {
+      session.loading = null;
+      byId('print-now').disabled = !session.layout;
+    }
+  }
+}
+
+function discardPrintPreview() {
+  if (!printSession) return;
+  printSession.controller.abort();
+  printSession = null;
+  printPlan = null;
+  const doc = byId('print-frame').contentDocument;
+  doc.body.replaceChildren();
+  doc.title = 'Projektplan';
+  showPrintLogo(null);
+  for (const id of ['print-title','print-date','print-version']) byId(id).value = '';
+}
+
+function exportPDF() {
+  const el = byId('svg-wrap').querySelector(':scope > svg');
+  if (!el?.printSource || byId('print-preview').open) return;
+  discardPrintPreview();
+  // Das Projekt und seine Anzeigeoptionen beim Öffnen fixieren. Ein Auto-Reload
+  // darf Seitenzahl, Datumsangaben und Grafik nicht auseinanderlaufen lassen.
   const doc = byId('print-frame').contentDocument;
   const style = document.head.querySelector('style').cloneNode(true);
-  doc.head.replaceChildren(style);
+  const pageStyle = doc.createElement('style');
+  const pages = doc.createElement('main'), thumbs = doc.createElement('nav');
+  pages.className = 'print-pages';
+  pages.tabIndex = 0;
+  pages.setAttribute('aria-label','Druckseiten');
+  thumbs.className = 'print-thumbs';
+  thumbs.setAttribute('aria-label','Seitenminiaturen');
+  const controller = new AbortController();
+  const events = { signal:controller.signal };
+  printSession = { ...el.printSource, selection:chartSelection(), hideDiagnostics:hideExportDiagnostics(),
+    pageStyle, pages, thumbs, page:1, controller };
+  printSession.original = measurePrintChart(el, printSession, printSession.ppd);
+  choosePrintProfile('overview');
+  byId('print-title').value = printSession.title || '';
+  byId('print-date').value = dateToISO(new Date());
+  byId('print-zoom').value = 'fit';
+  byId('print-thumbs-toggle').setAttribute('aria-pressed','true');
+  byId('print-options').scrollTop = 0;
+  byId('print-period').checked = true;
+  byId('print-numbers').checked = true;
+  doc.head.replaceChildren(style, pageStyle);
   doc.title = 'Projektplan';
   doc.documentElement.lang = 'de';
   doc.body.className = 'print-view';
+  doc.body.replaceChildren(thumbs, pages);
+  doc.addEventListener('keydown', printKeydown, events);
+  doc.defaultView.addEventListener('resize', resizePrintPreview, events);
+  pages.addEventListener('scroll', trackPrintScroll, events);
   byId('print-preview').showModal();
   renderPrintPreview();
-  doc.defaultView.scrollTo(0, 0);
   // Die lokale Vorschau ist sofort benutzbar, auch ohne Netzwerk.
   if (document.querySelector('link[rel="stylesheet"]')) {
     loadEmbeddedFont().then(css => { if (css && style.isConnected) style.append(css); });
@@ -4219,7 +4733,7 @@ let EMBEDDED_SOURCE = null;
 let EMBEDDED_VIEW = null;
 
 // Offline-Demo, auf Gleichheit mit example.puml geprüft.
-const DEMO_SOURCE = "@startgantt name\ntitle Auth Refactor Sprint — Q2 2026\n\n' --- Project frame ---\nProject starts 2026-05-18\n\nsaturday are closed\nsunday are closed\n2026-05-25 is closed\n2026-06-22 to 2026-06-24 are closed\n2026-06-23 is open\n\n/' Block comment:\n   This example exercises the full subset of PlantUML Gantt syntax\n   supported by the renderer. Parallel streams converge at QA. '/\n\n-- Discovery --\n[Stakeholder workshop] as [workshop] lasts 2 days\n[Tech spec] as [spec] starts at [workshop]'s end and lasts 4 days\n[Vendor briefing] as [vend] starts 2026-05-21 and requires 1 week and 4 days\nnote bottom\nSpec review with architects.\nConfirm API contract before implementation starts.\nend note\n\n-- Implementation [2] --\n[API endpoints]    as [api]    starts at [spec]'s end - 2 days and lasts 21 days\n[Auth middleware]  as [middle] starts at [spec]'s end and lasts 5 days\n[Frontend wiring]  as [fe]     starts at [api]'s end and lasts 6 days\n[Migration script] as [mig]    starts at [api]'s start + 2 working days and lasts 4 days\n[Security audit]   as [sec]    starts at [middle]'s end + 1 working day and lasts 3 days\n[Hardening window] as [hw]     starts 2026-06-22 and ends 2026-06-26\n[Doc draft]        as [doc]    starts at [api]'s end and ends 2026-07-03\n\n' --- pauses on (task gets paused on specific date and/or weekday) ---\n[doc] pauses on 2026-06-25\n[doc] pauses on monday\n\n-- QA & Release --\n[QA sweep]     as [qa]     starts 1 working day after [fe]'s end and lasts 3 days\n[Bug buffer]   as [bugs]   starts at [qa]'s end and lasts 2 days then [Production deploy] lasts 1 days\n[Release tag]                happens at [Production deploy]'s end\n[Post-release monitoring] as [post] happens on 3 days after [Release tag]'s end\n\n-- Reference forms --\n' --- D+n relative Tagesnotation (Doku-Standard: D+0 = Project starts) ---\n[Spike T+0]    as [spike0]   starts D+0 and lasts 2 days\n[Spike T+10]   as [spike10]  starts D+10 and lasts 1 day\n[Wrap-up]      as [wrap]     ends D+50 and requires 2 days\n\n' --- ends DATE standalone und ends DATE + requires ---\n[Audit deadline] ends 2026-07-15\n[Compliance review] ends 2026-07-20 and requires 4 days\n\n' --- occurs from [M1] to [M2] (Task-Span zwischen Milestones) ---\n[Project lifespan] occurs from [Kick-off] to [Release tag]\n\n' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---\n[Parallel A] requires 3 days\n[Parallel A] starts 2026-06-15\n[Parallel B] starts 2026-06-25 and lasts 2 days\n[Parallel B] displays on same row as [Parallel A]\n[Side note] happens 2026-07-05\n[Side note] displays on same row as [Audit deadline]\n\n' --- Simplified task succession: then am Zeilenende ---\n[Phase one] requires 3 days then\n[Phase two] requires 2 days then\n[Phase three] requires 1 day\n\n' --- Backward constraints (starts N (working) days before) ---\n[Pre-flight check] starts 2 days before [workshop]'s start\n[Vendor handover] starts 3 working days before [spec]'s end and lasts 1 day\n[Mirror window] starts 1 day before [api]'s start and ends at [api]'s end\n\n' --- end-anchor: requires N and ends at [Y]'s end ---\n[Sync with api] requires 3 days and ends at [api]'s end\n\n' --- Milestones (absolute / pivot variants + backward) ---\n[Demo anchor] happens 2026-05-15\n[Kick-off]    happens 2026-05-18\n[QA gate]     happens at [qa]'s start\n[Bug-bash]    happens at [Production deploy]'s end + 2 days\n[Pre-kickoff] happens on 5 days before [Kick-off]'s start\n[Heads-up]    happens on 2 working days before [workshop]'s start\n\n' --- Visual dependency arrows (no date change) ---\n[workshop] -> [spec]\n[workshop] -> [vend]\n[spec] -> [api]\n[spec] -> [middle]\n[api] -> [fe]\n[api] -> [mig]\n[middle] -> [sec]\n[fe] -> [qa]\n[middle] -> [qa]\n[mig] -> [qa]\n[qa] -> [bugs]\n[bugs] -> [Production deploy]\n[fe] -> [hw]\n[hw] -> [Release tag]\n\n' --- Reference-Forms-Demos an Demo-Anchor hängen (soft arrows, kein Datums-Shift) ---\n[Demo anchor] -> [Kick-off]\n[Demo anchor] -> [spike0]\n[Demo anchor] -> [spike10]\n[Demo anchor] -> [wrap]\n[Demo anchor] -> [Audit deadline]\n[Demo anchor] -> [Compliance review]\n[Demo anchor] -> [Parallel A]\n[Demo anchor] -> [Parallel B]\n[Demo anchor] -> [Side note]\n\n' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.\n' Bearbeiten testen: E drücken, EA wählen, erst Spike T+0, dann Spike T+10 anklicken.\n' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.\n' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.\n' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.\n' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.\n' --- Status modifiers ---\n[workshop] is 100% completed\n[spec] is 100% completed\n[api] is 60% completed\n[middle] is 40% completed\n[fe] is 20% completed\n[mig] is 50% completed\n\n' --- Highlights ---\n[Release tag] is colored in #c0392b/white\n[post] is colored in #2ecc71/white\n[workshop] is colored in #95a5a6/white\n[hw] is colored in #f39c12/white\n\n' --- Hyperlinks ---\n[spec] links to [[https://github.com/jcmx9/plantuml-renderer]]\n[Release tag] links to [[https://github.com/jcmx9/plantuml-renderer/releases]]\n@endgantt\n";
+const DEMO_SOURCE = "@startgantt name\ntitle Auth Refactor Sprint — Q2 2026\n\n' --- Project frame ---\nProject starts 2026-05-18\n\nsaturday are closed\nsunday are closed\n2026-05-25 is closed\n2026-06-22 to 2026-06-24 are closed\n2026-06-23 is open\n\n/' Block comment:\n   This example exercises the full subset of PlantUML Gantt syntax\n   supported by the renderer. Parallel streams converge at QA. '/\n\n-- Discovery --\n[Stakeholder workshop] as [workshop] lasts 2 days\n[Tech spec] as [spec] starts at [workshop]'s end and lasts 4 days\n[Vendor briefing] as [vend] starts 2026-05-21 and requires 1 week and 4 days\nnote bottom\nSpec review with architects.\nConfirm API contract before implementation starts.\nend note\n\n-- Implementation [2] --\n[API endpoints]    as [api]    starts at [spec]'s end - 2 days and lasts 21 days\n[Auth middleware]  as [middle] starts at [spec]'s end and lasts 5 days\n[Frontend wiring]  as [fe]     starts at [api]'s end and lasts 6 days\n[Migration script] as [mig]    starts at [api]'s start + 2 working days and lasts 4 days\n[Security audit]   as [sec]    starts at [middle]'s end + 1 working day and lasts 3 days\n[Hardening window] as [hw]     starts 2026-06-22 and ends 2026-06-26\n[Doc draft]        as [doc]    starts at [api]'s end and ends 2026-07-03\n\n' --- pauses on (task gets paused on specific date and/or weekday) ---\n[doc] pauses on 2026-06-25\n[doc] pauses on monday\n\n-- QA & Release --\n[QA sweep]     as [qa]     starts 1 working day after [fe]'s end and lasts 3 days\n[Bug buffer]   as [bugs]   starts at [qa]'s end and lasts 2 days then [Production deploy] lasts 1 days\n[Release tag]                happens at [Production deploy]'s end\n[Post-release monitoring] as [post] happens on 3 days after [Release tag]'s end\n\n-- Reference forms --\n' --- D+n relative Tagesnotation (Doku-Standard: D+0 = Project starts) ---\n[Spike T+0]    as [spike0]   starts D+0 and lasts 2 days\n[Spike T+10]   as [spike10]  starts D+10 and lasts 1 day\n[Wrap-up]      as [wrap]     ends D+50 and requires 2 days\n\n' --- ends DATE standalone und ends DATE + requires ---\n[Audit deadline] ends 2026-07-15\n[Compliance review] ends 2026-07-20 and requires 4 days\n\n' --- occurs from [M1] to [M2] (Task-Span zwischen Milestones) ---\n[Project lifespan] occurs from [Kick-off] to [Release tag]\n\n' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---\n[Parallel A] requires 3 days\n[Parallel A] starts 2026-06-15\n[Parallel B] starts 2026-06-25 and lasts 2 days\n[Parallel B] displays on same row as [Parallel A]\n[Side note] happens 2026-07-05\n[Side note] displays on same row as [Audit deadline]\n\n' --- Simplified task succession: then am Zeilenende ---\n[Phase one] requires 3 days then\n[Phase two] requires 2 days then\n[Phase three] requires 1 day\n\n' --- Backward constraints (starts N (working) days before) ---\n[Pre-flight check] starts 2 days before [workshop]'s start\n[Vendor handover] starts 3 working days before [spec]'s end and lasts 1 day\n[Mirror window] starts 1 day before [api]'s start and ends at [api]'s end\n\n' --- end-anchor: requires N and ends at [Y]'s end ---\n[Sync with api] requires 3 days and ends at [api]'s end\n\n' --- Milestones (absolute / pivot variants + backward) ---\n[Demo anchor] happens 2026-05-15\n[Kick-off]    happens 2026-05-18\n[QA gate]     happens at [qa]'s start\n[Bug-bash]    happens at [Production deploy]'s end + 2 days\n[Pre-kickoff] happens on 5 days before [Kick-off]'s start\n[Heads-up]    happens on 2 working days before [workshop]'s start\n\n' --- Visual dependency arrows (no date change) ---\n[workshop] -> [spec]\n[workshop] -> [vend]\n[spec] -> [api]\n[spec] -> [middle]\n[api] -> [fe]\n[api] -> [mig]\n[middle] -> [sec]\n[fe] -> [qa]\n[middle] -> [qa]\n[mig] -> [qa]\n[qa] -> [bugs]\n[bugs] -> [Production deploy]\n[fe] -> [hw]\n[hw] -> [Release tag]\n\n' --- Reference-Forms-Demos an Demo-Anchor hängen (soft arrows, kein Datums-Shift) ---\n[Demo anchor] -> [Kick-off]\n[Demo anchor] -> [spike0]\n[Demo anchor] -> [spike10]\n[Demo anchor] -> [wrap]\n[Demo anchor] -> [Audit deadline]\n[Demo anchor] -> [Compliance review]\n[Demo anchor] -> [Parallel A]\n[Demo anchor] -> [Parallel B]\n[Demo anchor] -> [Side note]\n\n' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.\n' Bearbeiten testen: E drücken, EA wählen, erst Spike T+0, dann Spike T+10 anklicken.\n' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.\n' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.\n' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.\n' Druckvorschau im Standardlayout bei 100 % öffnen und Übersicht wählen.\n' Vergleiche beide A4-Seiten mit der einzelnen A3-Seite und den Abschnittsgrenzen.\n' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.\n' --- Status modifiers ---\n[workshop] is 100% completed\n[spec] is 100% completed\n[api] is 60% completed\n[middle] is 40% completed\n[fe] is 20% completed\n[mig] is 50% completed\n\n' --- Highlights ---\n[Release tag] is colored in #c0392b/white\n[post] is colored in #2ecc71/white\n[workshop] is colored in #95a5a6/white\n[hw] is colored in #f39c12/white\n\n' --- Hyperlinks ---\n[spec] links to [[https://github.com/jcmx9/plantuml-renderer]]\n[Release tag] links to [[https://github.com/jcmx9/plantuml-renderer/releases]]\n@endgantt\n";
 
 let dirHandle = null;
 let currentFileHandle = null;
@@ -5313,15 +5827,35 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-export-png').addEventListener('click', exportPNG);
   document.getElementById('btn-export-pdf').addEventListener('click', exportPDF);
   document.getElementById('btn-export-html').addEventListener('click', exportHTML);
-  byId('print-options').addEventListener('change', renderPrintPreview);
-  byId('print-title').addEventListener('input', renderPrintPreview);
+  byId('print-options').addEventListener('change', e => {
+    if (e.target.id === 'print-logo') {
+      if (e.target.files[0]) changePrintLogo(e.target.files[0]);
+      return;
+    }
+    if (e.target.type === 'text' || e.target.type === 'date') return updatePrintText();
+    if (e.target.id === 'print-profile') choosePrintProfile(e.target.value);
+    renderPrintPreview();
+  });
+  for (const id of ['print-title','print-version','print-date']) byId(id).addEventListener('input', updatePrintText);
+  byId('print-logo-choose').addEventListener('click', () => byId('print-logo').click());
+  byId('print-logo-remove').addEventListener('click', () => changePrintLogo(null));
+  byId('print-thumbs-toggle').addEventListener('click', e => {
+    const thumbs = printSession.thumbs;
+    thumbs.hidden = !thumbs.hidden;
+    e.currentTarget.setAttribute('aria-pressed',String(!thumbs.hidden));
+    resizePrintPreview();
+  });
+  byId('print-page').addEventListener('change', e => goToPrintPage(+e.target.value));
+  byId('print-prev').addEventListener('click', () => goToPrintPage(printSession.page-1));
+  byId('print-next').addEventListener('click', () => goToPrintPage(printSession.page+1));
+  byId('print-zoom').addEventListener('change', resizePrintPreview);
+  byId('print-zoom-in').addEventListener('click', () => stepPrintZoom(1));
+  byId('print-zoom-out').addEventListener('click', () => stepPrintZoom(-1));
+  byId('print-preview').addEventListener('keydown', printKeydown);
   byId('print-now').addEventListener('click', () => byId('print-frame').contentWindow.print());
   byId('print-close').addEventListener('click', () => byId('print-preview').close());
   byId('print-preview').addEventListener('close', () => {
-    if (byId('print-preview').open) return;
-    printPlan = null;
-    byId('print-frame').contentDocument.body.replaceChildren();
-    byId('print-title').value = '';
+    if (!byId('print-preview').open) discardPrintPreview();
   });
 
   // Panel collapse

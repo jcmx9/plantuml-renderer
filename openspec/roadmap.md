@@ -1,6 +1,6 @@
 # Produkt-Roadmap für den PlantUML Gantt Renderer
 
-Stand 22. Dezember 2026 · Version 26.12.2 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
+Stand 23. Dezember 2026 · Version 26.12.4 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
 
 Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quelle stimmen. Dann lassen sich Termine finden und beurteilen. Für die Weitergabe müssen Darstellung und Inhalt überprüfbar sein. Die Nummern entsprechen den Produktvorschlägen. Die Spalte Aufwand vergleicht den Umfang der Änderungen untereinander.
 
@@ -37,7 +37,7 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 | 12 | Standard, Kompakt, Präsentation, Druck und hoher Kontrast | Eigene Aufgabenfarben bleiben erhalten. Eingebettete Ansichten übernehmen das gewählte Layout. | Mittel |
 | 06 | Lesbare Pfeile | Tests bei 4, 8, 14 und 30 Pixeln pro Tag prüfen Hindernisse einschließlich Beschriftungen nach der Spurwahl. | Groß |
 | T1 | Kleine fixierte Kopf- und Beschriftungsbereiche | Die fixierten Bereiche enthalten keine Kopien aller Balken und Pfeile. Ein großer Testplan prüft die Knotenzahl. | Mittel |
-| 08 | A4-Druck mit Vorschau | Wahl zwischen einer Seite und Aufteilung mit Mindestschrift, wiederholten Achsen, Beschriftungen, Titel und Seitennummern. | Groß |
+| 08 | Druckvorschau und PDF | Querformat A4 bis A0, vier Profile, Abschnittswechsel, einstellbare Mindestschrift, Miniaturen, Zoom und Dokumentangaben. | Groß |
 
 ## 5 · Abhängigkeiten und Termine bearbeiten
 
@@ -52,7 +52,7 @@ Der eigene Branch `feat/dependency-editor` ergänzt die vier Bereiche aus [PR #4
 
 ## Prüfumfang
 
-Die folgenden Fälle bilden die Abnahme für Version 26.12.2. Die automatisierten Tests stehen in [smoke-test.js](../scripts/smoke-test.js) und [browser-test.js](../scripts/browser-test.js). Sie arbeiten mit der öffentlichen Demo und kleinen Testplänen.
+Die folgenden Fälle bilden die Abnahme für Version 26.12.4. Die automatisierten Tests stehen in [smoke-test.js](../scripts/smoke-test.js) und [browser-test.js](../scripts/browser-test.js). Sie arbeiten mit der öffentlichen Demo und Testplänen.
 
 | ID | Geprüft | Grenze der Prüfung |
 |---|---|---|
@@ -63,7 +63,7 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.2. Die automatisierte
 | 05 | Seitenketten, Teilprojekte, bestimmende Nachfolger, Schwelle, feste Endtermine mit Startanker, fehlende oder widersprüchliche Daten | Kalenderdauern und Abstände bleiben bei der Pufferberechnung fest |
 | 06 | Balken, Rauten und Außenbeschriftungen bei vier Zoomstufen in beiden Pfeilstilen, gemeinsame Zeilen und Randspuren | Bei engen Stellen können sich Pfeile eine Spur teilen |
 | 07 | Präsentation aufrufen und beenden, Auswahl wiederherstellen, Dateiwechsel | Kein physischer Beamer oder Betriebssystem-Vollbilddialog |
-| 08 | Ein- und Mehrseitenvorschau, Projekttage bei ausgeblendeten Meilensteinen, Mindestschrift, Titel und Seitenzahlen, PDF aus Chromium mit vier visuell geprüften Seiten | Kein physischer Drucker, höchstens 80 Seiten in der Vorschau |
+| 08 | Papiermaße A4 bis A0, Mindestschrift, Projekttage, Abschnitts- und Wochenwechsel, Vorschauzoom, Logo und Metadaten, PDF-Seitenzahl auch bei 200 % Vorschauzoom | Kein physischer Drucker oder Systemdialog, höchstens 80 Seiten in der Vorschau |
 | 09 | Heute über Zeitumstellung, Fenster über Jahreswechsel, Blättern nach Zoom und Scrollen, Gesamtansicht und manuelle Datumsgrenzen | Keine Prüfung jeder Zeitzone |
 | 10 | Anklickbare Kennzahlen, expliziter und unbekannter Fortschritt, nächste Meilensteine, Puffergruppen | Keine gewichtete Fortschrittsberechnung |
 | 11 | Offline-Demo, Datei, Drop, Momentaufnahme, letzter Zugriff, verspätete Lesevorgänge und blockierter Speicher | Dateizugriffe mit Testdateien und simulierten Handles, keine Systemdialoge |
@@ -76,6 +76,10 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.2. Die automatisierte
 | E3 | Geteilte Zeilen, Gleichstand, Unterabschnitte, Neusortierung und interaktive Kopie | Keine Umsortierung der Quelldatei |
 | E4 | Abgelehnte Freigabe und Konflikte mit simulierten Dateizugriffen, tatsächlicher Schreibtest im privaten Chromium-Dateisystem, BOM und Zeilenenden | Keine nativen Freigabedialoge oder Sperre gegen parallele Schreibvorgänge anderer Programme |
 
+## Drucklayouts in 26.12.3
+
+Die [Druckvorschau](changes/print-layouts/proposal.md) erweitert Punkt 08. Der Sprintplan zeigt in der Übersicht bei 100 % Zoom und Standardlayout 37 Vorgänge über 90 Tage auf zwei A4-Seiten oder einem A3-Blatt. Auf A4 beginnt die zweite Seite mit „Reference forms“. Im Profil Wochenplanung bevorzugt ein neuer Zeitabschnitt einen Montag. Die Vorschau hält die beim Öffnen sichtbare Fassung bis zum Schließen fest.
+
 ## Freigabe
 
-Die 15 Punkte der [Renderer-Roadmap](changes/plan-renderer-roadmap/tasks.md) gehören zu Version 26.12.1. Der getrennte [Editiermodus](changes/edit-dependencies/specs/dependency-editing/spec.md) folgt in Version 26.12.2. Alle Funktionen bleiben lokal im Browser nutzbar und die Pläne bleiben PlantUML-Dateien. Die Freigabe erfolgt nach erfolgreicher CI und Review über einen Pull Request.
+Die 15 Punkte der [Renderer-Roadmap](changes/plan-renderer-roadmap/tasks.md) gehören zu Version 26.12.1. Der getrennte [Editiermodus](changes/edit-dependencies/specs/dependency-editing/spec.md) kam mit Version 26.12.2 hinzu. Version 26.12.4 enthält die Drucklayouts aus 26.12.3 auch im Editiermodus. Die Vorschau druckt den sichtbaren Entwurf einschließlich der gewählten Sortierung, ohne ihn in die Quelldatei zu schreiben. Alle Funktionen bleiben lokal im Browser nutzbar und die Pläne bleiben PlantUML-Dateien. Die Freigabe erfolgt nach erfolgreicher CI und Review über einen Pull Request.

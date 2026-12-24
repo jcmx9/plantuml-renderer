@@ -52,6 +52,10 @@ Der Renderer SHALL einen Entwurf bis zur ausdrücklichen Entscheidung des Benutz
 - **WHEN** das Beispiel oder eine Momentaufnahme bearbeitet wird
 - **THEN** kann der Benutzer eine PlantUML-Kopie herunterladen oder Änderungen zurücknehmen
 
+#### Scenario: Druckvorschau bei einem offenen Entwurf
+- **WHEN** der Benutzer den noch ungespeicherten Entwurf zum Drucken öffnet
+- **THEN** übernimmt die Vorschau die sichtbaren Beziehungen und die gewählte Sortierung und lässt die Datei und die Rückgängig-Funktion unverändert
+
 #### Scenario: Lesemodus
 - **WHEN** der Editiermodus aus ist oder eine interaktive HTML-Kopie geöffnet wurde
 - **THEN** bleiben die gewohnten Klickaktionen erhalten und die Datei wird nicht beschrieben

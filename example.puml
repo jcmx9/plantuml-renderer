@@ -116,6 +116,8 @@ end note
 ' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.
 ' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.
 ' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
+' Druckvorschau im Standardlayout bei 100 % öffnen und Übersicht wählen.
+' Vergleiche beide A4-Seiten mit der einzelnen A3-Seite und den Abschnittsgrenzen.
 ' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.
 ' --- Status modifiers ---
 [workshop] is 100% completed
