@@ -32,7 +32,14 @@ async function browserChecks(demo) {
   window.addEventListener('unhandledrejection', e => fail.push(String(e.reason)));
   try {
     check('Start ohne Diagramm', id('date-from').disabled && !main());
+    const sideControls = doc => ['toggle-summary','overview','present','layout'].every(name =>
+      doc.querySelectorAll('#'+name).length === 1 && doc.getElementById('panel-left').contains(doc.getElementById(name))) &&
+      doc.getElementById('workspace-tools').contains(doc.getElementById('search'));
+    check('Keine Präsentation ohne Plan',!id('present').getClientRects().length);
     click('btn-demo');
+    check('Kennzahlen und Präsentieren nur links und bei geladenem Plan sichtbar',
+      sideControls(document) && id('present').getClientRects().length &&
+      id('toggle-summary').getClientRects().length && id('layout').querySelector('[value="presentation"]').textContent === 'Große Schrift');
     check('Offline-Demo', state.rawText === demo && main().querySelectorAll('[data-key]').length === 37);
     check('Keine Tab-Duplikate', !document.querySelector('.sticky-overlay [tabindex="0"]'));
     check('Keine vollständigen Klone', !document.querySelector('.sticky-overlay .bar-shape, .sticky-overlay .dep-arrow'));
@@ -52,6 +59,78 @@ async function browserChecks(demo) {
     const labels = wrap.querySelector('.sticky-labels').getBoundingClientRect();
     check('Kopf und linke Spalte bleiben beim Scrollen fixiert',wrap.scrollTop > 0 && wrap.scrollLeft > 0 &&
       Math.abs(corner.top - viewport.top) < 2 && Math.abs(corner.left - viewport.left) < 2 && Math.abs(labels.left - viewport.left) < 2);
+    // Die Aufgabenspalte ist fixiert. Der Bezugspunkt liegt auf der Zeitachse.
+    const inset = +main().dataset.labelw;
+    const middle = (wrap.clientWidth - inset) / 2;
+    const dayAt = x => (wrap.scrollLeft + x) / state.ppd;
+    const rowY = () => main().querySelector('[data-key="qa"] .bar-shape').getBoundingClientRect().top;
+    const day = dayAt(middle), y = rowY(), start = +state.wStart;
+    const drift = (day, x) => Math.abs(dayAt(x) - day) * state.ppd;
+    click('btn-zoom-in');
+    check('Plus hält die sichtbare Mitte (Abweichung '+drift(day,middle).toFixed(1)+' px)',
+      state.ppd > 14 && drift(day,middle) <= 1 && id('zoom-scale').textContent.startsWith('125 %'));
+    click('btn-zoom-out');
+    check('Minus kehrt zur selben Stelle zurück',Math.abs(state.ppd-14) < 1e-8 && drift(day,middle) <= 1);
+    const oldHeight = +main().dataset.hdrh;
+    for (let i=0; state.ppd < 20 && i<6; i++) click('btn-zoom-in');
+    check('Zusätzliche Kopfzeilen verschieben die betrachtete Aufgabe nicht',
+      +main().dataset.hdrh > oldHeight && Math.abs(rowY()-y) <= 1 && drift(day,middle) <= 2);
+    const enlargedDay = dayAt(middle);
+    click('btn-zoom-100');
+    check('100 Prozent hält den betrachteten Tag auch beim Verkleinern',state.ppd === 14 &&
+      drift(enlargedDay,middle) <= 1 && Math.abs(rowY()-y) <= 1 && +state.wStart === start);
+    const wheel = (x,deltaY,ctrlKey=true,deltaMode=0) => {
+      const clientX = Math.round(viewport.left+inset+x), clientY = Math.round(viewport.top+65);
+      const target = document.elementFromPoint(clientX,clientY);
+      return target.dispatchEvent(new WheelEvent('wheel',{clientX,clientY,deltaY,deltaMode,ctrlKey,bubbles:true,cancelable:true}));
+    };
+    const x = 172;
+    check('Normales Scrollen behält den Maßstab',wheel(x,100,false) && state.ppd === 14);
+    wheel(x,0);
+    check('Horizontale Geste zoomt nicht',state.ppd === 14);
+    click('btn-zoom-100');
+    wrap.scrollLeft = 100;
+    const pointerDay = dayAt(x);
+    check('Strg und Rad halten den Tag unter dem Zeiger auch über dem festen Kopf',
+      !wheel(x,-100) && state.ppd > 14 && drift(pointerDay,x) <= 1);
+    const wheelPpd = state.ppd;
+    wheel(x,1);
+    check('Feine Trackpad-Gesten ändern den Maßstab behutsam',state.ppd < wheelPpd && state.ppd > wheelPpd*.99);
+    const gestureDay = dayAt(x);
+    for (let i=0; i<20; i++) wheel(x,-1);
+    check('Kleine Radschritte sammeln keinen Rundungsversatz an ('+drift(gestureDay,x).toFixed(1)+' px)',
+      drift(gestureDay,x) <= 1);
+    click('btn-zoom-100');
+    wrap.scrollLeft = 100;
+    const fromLabels = dayAt(middle);
+    wheel(-50,-3,true,1);
+    check('Rad über der festen Spalte bezieht sich auf die sichtbare Zeitachse',
+      state.ppd > 14 && drift(fromLabels,middle) <= 1);
+    click('btn-zoom-100');
+    wrap.style.maxWidth = '400px';
+    wrap.scrollLeft = 340;
+    const narrow = wrap.clientWidth/2 - inset;
+    const narrowDay = dayAt(narrow);
+    click('btn-zoom-in');
+    check('Bei schmaler Ansicht zählt die ganze sichtbare Achse nach dem Wegscrollen der Namen',
+      getComputedStyle(wrap.querySelector('.sticky-labels')).visibility === 'hidden' && drift(narrowDay,narrow) <= 1);
+    const narrowPointer = dayAt(-70);
+    wheel(-70,-100);
+    check('Auch links im schmalen Plan bleibt der Tag unter dem Mauszeiger',drift(narrowPointer,-70) <= 1);
+    wrap.style.maxWidth = '';
+    click('btn-zoom-100');
+    wrap.scrollLeft = 34;
+    const nearEdge = dayAt(middle);
+    click('btn-zoom-out');
+    const atEdge = wrap.scrollLeft === 0;
+    click('btn-zoom-in');
+    check('Nach dem Verkleinern bis zum linken Anschlag führt Plus wieder zum ursprünglichen Tag',
+      atEdge && drift(nearEdge,middle) <= 1);
+    wrap.scrollLeft = 245;
+    const newPosition = dayAt(middle);
+    click('btn-zoom-in');
+    check('Nach manuellem Scrollen gilt der neue Bezugspunkt',drift(newPosition,middle) <= 1);
+    click('btn-zoom-100');
     wrap.scrollTop = wrap.scrollLeft = 0;
     main().querySelector('[data-row="spec"]').closest('a').focus();
     render();
@@ -150,13 +229,26 @@ async function browserChecks(demo) {
     check('Blättern in gleich großen Fenstern', +state.wStart === oldEnd && daysBetween(state.wStart,state.wEnd)===zoomedSpan);
     click('range-prev');
     check('Zurück zum vorherigen Fenster',+state.wStart===oldStart && +state.wEnd===oldEnd);
+    const previousScale = state.ppd;
     click('btn-zoom-in');
+    check('Zoom meldet den aktuellen Maßstab und erhält manuelle Datumsgrenzen',
+      id('zoom-scale').textContent.startsWith(Math.round(previousScale*1.25/14*100)+' %') &&
+      +state.wStart===oldStart && +state.wEnd===oldEnd &&
+      state.windowMode==='manual');
     wrap.scrollLeft = state.ppd*3;
     const firstScrolledDay = dateToISO(addDays(state.wStart,Math.floor(wrap.scrollLeft/state.ppd)));
     click('range-prev');
     check('Blättern berücksichtigt die horizontale Scrollposition',dateToISO(state.wEnd)===firstScrolledDay);
     click('btn-fit-page');
     check('Gesamt', state.fitMode && state.windowMode === 'auto');
+    wrap.scrollTop = 0;
+    const axisWidth = +main().getAttribute('width') - inset - +main().dataset.notew;
+    const centre = axisWidth / 2;
+    const wholeDay = dayAt(centre);
+    click('btn-zoom-100');
+    check('Vom Gesamtplan aus bleiben Notizspalte und Kopf außerhalb der Zoommitte',
+      drift(wholeDay,centre) <= 1 && wrap.scrollTop === 0);
+    click('btn-fit-page');
     const before = state.ppd;
     click('present');
     check('Präsentation', document.body.classList.contains('presenting'));
@@ -251,6 +343,7 @@ async function browserChecks(demo) {
     document.body.append(reader);
     await opened;
     const inside = reader.contentDocument;
+    check('Interaktive Kopie mit denselben Bedienelementen links',sideControls(inside));
     check('Interaktives HTML öffnet sich mit derselben Quelle und Ansicht',
       reader.contentWindow.eval('state.rawText') === privatePlan && inside.querySelector('#svg-wrap svg [data-key="aliasPrivat"]')
       && !inside.querySelector('[data-key="Verborgen"]') && !inside.getElementById('chk-notes').checked
@@ -419,6 +512,16 @@ async function browserChecks(demo) {
       check('Version und Datum auf jeder Seite als Text', pages().every(page =>
         page.querySelector('.print-foot').textContent.includes('Entwurf <V5> & intern') &&
         page.querySelector('.print-foot').textContent.includes('21.04.2026') && !page.querySelector('v5')));
+      change('print-min','14');
+      change('print-version','W'.repeat(80),'input');
+      check('Eine lange Planversion verdrängt weder Stand noch Seitenzahl',
+        pages().length > 1 && pages().every(page => {
+          const revision = page.querySelector('.print-revision');
+          return revision.textContent.startsWith('Version W') && revision.textContent.endsWith('Stand 21.04.2026') &&
+            revision.getBBox().x + revision.getBBox().width < revision.nextElementSibling.getBBox().x;
+        }));
+      change('print-version','Entwurf <V5> & intern','input');
+      change('print-min','8');
       const upload = async file => {
         const files = new DataTransfer();
         files.items.add(file);
@@ -515,7 +618,7 @@ async function browserChecks(demo) {
       && fifthAtStart(pages()[0].querySelector('.print-axis')));
     click('print-close');
     click('chk-milestones');
-    processInput('Project starts 2026-03-01\n[Lang] requires 31 days');
+    processInput('Project starts 2026-03-01\n[Lang] requires 31 days\n[Startpunkt] happens 2026-03-03');
     state.windowMode = 'manual';
     state.wStart = parseDate('2026-03-03');
     state.wEnd = parseDate('2026-03-10');
@@ -525,6 +628,8 @@ async function browserChecks(demo) {
     check('Die automatische Übersicht beschriftet die Tage im kurzen Fenster auch bei minimalem Bildschirmzoom',
       printPlan.days === 7 && printPlan.ppd >= 20 && state.ppd === .2 &&
       pages()[0].querySelectorAll('.print-axis text').length >= 7 && pages()[0].textContent.includes('2026-03-03 – 2026-03-09'));
+    check('Ein Meilenstein am ersten Tag behält seine Beschriftung an der Raute',
+      printPlan.labels.some(({el,label}) => label === 'Startpunkt' && el.textContent === label));
     click('print-close');
     const RealDate = window.Date;
     let simulatedDay = 4;
@@ -540,6 +645,22 @@ async function browserChecks(demo) {
       check('Ein Tageswechsel verschiebt die Heute-Linie im festgehaltenen Druckplan nicht',
         line && +line.getAttribute('x1') === printPlan.labelW + printPlan.ppd && id('print-date').value === '2026-03-04');
     } finally { window.Date = RealDate; click('print-close'); }
+    state.windowMode = 'auto';
+    processInput('Project starts 2026-03-01\n-- Erstes Jahr --\n[Auftakt] happens 2026-03-01\n[Jahr] requires 365 days');
+    state.windowMode = 'manual';
+    state.wStart = parseDate('2026-03-01');
+    state.wEnd = parseDate('2027-03-01');
+    state.ppd = 14;
+    render();
+    click('btn-export-pdf');
+    change('print-profile','week');
+    check('Ohne Außenbeschriftung am Ende bleiben es genau 365 Tage',
+      printPlan.days === 365 && pages().at(-1).querySelector('.print-head').textContent.endsWith('2027-02-28'));
+    const columnRef = pages()[1]?.querySelector('svg[x="0"]:not([y="0"]) use')?.getAttribute('href');
+    const rowNames = columnRef && preview.querySelector(columnRef);
+    check('Wiederholte Aufgabenspalten zeigen Namen und Abschnitte ohne Reste der ersten Raute',
+      rowNames?.textContent.includes('Auftakt') && rowNames.textContent.includes('Erstes Jahr') && !rowNames.querySelector('polygon'));
+    click('print-close');
     state.windowMode = 'auto';
     const longPlan = ['Project starts 2026-03-01','-- Mehrere Seiten --',
       ...Array.from({length:120},(_,i) => '[Zeile ' + (i+1) + '] requires 365 days')].join('\n');
@@ -741,6 +862,27 @@ async function runBrowser() {
     await screenshot('start');
     const report = await evaluate('('+browserChecks.toString()+')('+JSON.stringify(source)+')');
     await evaluate("byId('btn-recent').hidden=true; byId('search-notes').checked=false; byId('btn-demo').click(); byId('btn-fit-page').click(); document.activeElement.blur()");
+    // Über einem echten Balken darf auch die Browser-Zustellung des Rads
+    // keinen anderen Bezugspunkt liefern als die feste Zeitachse.
+    await evaluate("byId('btn-zoom-100').click(); byId('svg-wrap').scrollLeft=220; byId('svg-wrap').scrollTop=90");
+    const barCentre = `(() => {
+      const r = document.querySelector('#svg-wrap > svg [data-key="qa"] .bar-shape').getBoundingClientRect();
+      return {x:r.x+r.width/2, y:r.y+r.height/2, ppd:state.ppd};
+    })()`;
+    const anchor = await evaluate(barCentre);
+    await call('Input.dispatchMouseEvent',{type:'mouseWheel', x:anchor.x, y:anchor.y, modifiers:2, deltaY:-100, deltaX:0});
+    const zoomed = await evaluate(`new Promise(resolve => {
+      let frames = 0;
+      function measure() {
+        if (state.ppd !== 14 || ++frames > 60) resolve(${barCentre});
+        else requestAnimationFrame(measure);
+      }
+      requestAnimationFrame(measure);
+    })`);
+    report.count++;
+    if (zoomed.ppd <= anchor.ppd || Math.abs(zoomed.x-anchor.x)>1 || Math.abs(zoomed.y-anchor.y)>1)
+      report.fail.push('Strg und Mausrad verschieben den Balken unter der Maus '+JSON.stringify({anchor,zoomed}));
+    await evaluate("byId('svg-wrap').scrollTop=0; byId('btn-fit-page').click()");
     await screenshot('demo');
     if (shots) {
       await evaluate("byId('toggle-summary').click(); byId('search').value='QA sweep'; searchProject(); byId('focus-mode').value='both'; render()");
@@ -803,6 +945,9 @@ async function runBrowser() {
       const logo = await new Promise(resolve => canvas.toBlob(resolve));
       await changePrintLogo(logo);
       jobs.push(snapshot('druck-logo',297,210));
+      choosePrintProfile('week');
+      await changePrintLogo(null);
+      jobs.push(snapshot('wochenplan',297,210));
       byId('print-close').click();
       processInput(${JSON.stringify(read('examples/lichterfest.puml'))});
       byId('btn-zoom-100').click();
@@ -820,7 +965,8 @@ async function runBrowser() {
       const pages = (raw.match(/\/Type\s*\/Page\b/g) || []).length;
       const boxes = [...raw.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
       if (shots) fs.writeFileSync(path.join(shots,job.name+'.pdf'),pdf);
-      if (pages !== job.pages || pages !== (['druck','druck-logo'].includes(job.name) ? 2 : 1))
+      const expected = {druck:2,'druck-logo':2,wochenplan:4};
+      if (pages !== job.pages || pages !== (expected[job.name] ?? 1))
         report.fail.push(job.name+' hat '+pages+' Seiten, Vorschau '+job.pages);
       if (job.name === 'druck-logo' && !raw.includes('/Subtype /Image')) report.fail.push('Das PDF enthält kein Logo');
       if (!boxes.length || boxes.some(([,w,h]) => Math.abs(+w - job.w*72/25.4) > 1.5 || Math.abs(+h - job.h*72/25.4) > 1.5))

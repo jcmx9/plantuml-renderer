@@ -1,6 +1,6 @@
 # Produkt-Roadmap für den PlantUML Gantt Renderer
 
-Stand 23. Dezember 2026 · Version 26.12.3 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
+Stand 25. Dezember 2026 · Version 26.12.3 · Ausgangspunkt [PR #3](https://github.com/jcmx9/plantuml-renderer/pull/3)
 
 Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quelle stimmen. Dann lassen sich Termine finden und beurteilen. Für die Weitergabe müssen Darstellung und Inhalt überprüfbar sein. Die Nummern entsprechen den Produktvorschlägen. Die Spalte Aufwand vergleicht den Umfang der Änderungen untereinander.
 
@@ -18,8 +18,8 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 |---|---|---|---|
 | 11 | Einzeldatei, Drag & Drop, Beispiel und letzter Zugriff | Die Oberfläche zeigt, ob die Datei überwacht wird. Die Demo funktioniert offline. | Klein |
 | 03 | Aufgaben, Alias, Meilenstein, Abschnitt und optional Notizen suchen | Treffer außerhalb des Fensters oder in eingeklappten Abschnitten sind erreichbar. Escape stellt die vorherige Ansicht wieder her. | Mittel |
-| 09 | Heute, Blättern, Zoom und Gesamt | Eine einheitliche Schrittweite in Tagen gilt auch über Zeitumstellungen und Jahreswechsel. | Klein |
-| 07 | Präsentation auf Knopfdruck | Große Schrift, reduzierte Steuerung, Vollbild falls möglich und Rückkehr zur vorherigen Ansicht. | Klein |
+| 09 | Heute, Blättern, Zoom und Gesamt | Der Zoom hält den Tag in der sichtbaren Mitte oder am Mauszeiger. Blättern behält die Tageszahl über Zeitumstellungen und Jahreswechsel. | Klein |
+| 07 | Präsentation links unter Darstellung | Große Schrift, reduzierte Steuerung, Vollbild falls möglich und Rückkehr zur vorherigen Ansicht. | Klein |
 | T2 | Per Tastatur durch den Plan gehen | Jedes interaktive Ziel ist einmal erreichbar. Nach Neuzeichnen bleibt der Fokus auf dem passenden Element. | Mittel |
 
 ## 3 · Terminfolgen verstehen
@@ -34,7 +34,7 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 
 | ID | Ergebnis | Abnahme | Aufwand |
 |---|---|---|---|
-| 12 | Standard, Kompakt, Präsentation, Druck und hoher Kontrast | Eigene Aufgabenfarben bleiben erhalten. Eingebettete Ansichten übernehmen das gewählte Layout. | Mittel |
+| 12 | Standard, Kompakt, große Schrift, Druck und hoher Kontrast | Eigene Aufgabenfarben bleiben erhalten. Eingebettete Ansichten übernehmen das gewählte Layout. | Mittel |
 | 06 | Lesbare Pfeile | Tests bei 4, 8, 14 und 30 Pixeln pro Tag prüfen Hindernisse einschließlich Beschriftungen nach der Spurwahl. | Groß |
 | T1 | Kleine fixierte Kopf- und Beschriftungsbereiche | Die fixierten Bereiche enthalten keine Kopien aller Balken und Pfeile. Ein großer Testplan prüft die Knotenzahl. | Mittel |
 | 08 | Druckvorschau und PDF | Querformat A4 bis A0, vier Profile, Abschnittswechsel, einstellbare Mindestschrift, Miniaturen, Zoom und Dokumentangaben. | Groß |
@@ -51,9 +51,9 @@ Die folgenden Fälle bilden die Abnahme für Version 26.12.3. Die automatisierte
 | 04 | Direkte und transitive Beziehungen, Zyklen, optische und terminliche Pfeile, Fokus in Exporten | Keine automatische Neuplanung |
 | 05 | Seitenketten, Teilprojekte, bestimmende Nachfolger, Schwelle, feste Endtermine mit Startanker, fehlende oder widersprüchliche Daten | Kalenderdauern und Abstände bleiben bei der Pufferberechnung fest |
 | 06 | Balken, Rauten und Außenbeschriftungen bei vier Zoomstufen in beiden Pfeilstilen, gemeinsame Zeilen und Randspuren | Bei engen Stellen können sich Pfeile eine Spur teilen |
-| 07 | Präsentation aufrufen und beenden, Auswahl wiederherstellen, Dateiwechsel | Kein physischer Beamer oder Betriebssystem-Vollbilddialog |
-| 08 | Papiermaße A4 bis A0, Mindestschrift, Projekttage, Abschnitts- und Wochenwechsel, Vorschauzoom, Logo und Metadaten, PDF-Seitenzahl auch bei 200 % Vorschauzoom | Kein physischer Drucker oder Systemdialog, höchstens 80 Seiten in der Vorschau |
-| 09 | Heute über Zeitumstellung, Fenster über Jahreswechsel, Blättern nach Zoom und Scrollen, Gesamtansicht und manuelle Datumsgrenzen | Keine Prüfung jeder Zeitzone |
+| 07 | Kennzahlen und Präsentation in der Seitenleiste, Auswahl nach Rückkehr und Dateiwechsel | Kein physischer Beamer oder Betriebssystem-Vollbilddialog |
+| 08 | A4 bis A0, Mindestschrift, Abschnitte, Wochenwechsel, vier A4-Seiten mit zwei Zeitabschnitten, Meilenstein am ersten Tag und Datum bei langer Planversion | Kein physischer Drucker, höchstens 80 Seiten in der Vorschau |
+| 09 | Zeitumstellung, Jahreswechsel, Zoom am Zeiger und in der Mitte, wiederholte kleine Bewegungen, Planränder, Kopfzeilen, 400 Pixel Breite, Blättern und Datumsgrenzen | Keine Prüfung jeder Zeitzone |
 | 10 | Anklickbare Kennzahlen, expliziter und unbekannter Fortschritt, nächste Meilensteine, Puffergruppen | Keine gewichtete Fortschrittsberechnung |
 | 11 | Offline-Demo, Datei, Drop, Momentaufnahme, letzter Zugriff, verspätete Lesevorgänge und blockierter Speicher | Dateizugriffe mit Testdateien und simulierten Handles, keine Systemdialoge |
 | 12 | Fünf Layouts, explizite Balkenfarben und Übernahme in interaktive Kopie | Keine vollständige Prüfung aller Farbkombinationen |

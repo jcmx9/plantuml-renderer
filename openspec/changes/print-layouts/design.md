@@ -11,6 +11,8 @@ Der Nutzer hat die Druckvorschau und die beiden Vergleichsmuster für A4 und A3 
 - Die Vorschau enthält eine gemeinsame, bereinigte Vektorgrafik. Miniaturen, Zoom und Seitenauswahl betreffen ausschließlich die Vorschau. Die Druckausgabe hat wiederholte Achsen und Zeilennamen sowie konfigurierbare Kopf- und Fußzeilen.
 - Der Nutzer kann ein lokales PNG oder JPEG laden. Nur die neu kodierten Bildpunkte werden gedruckt. Das Logo und die eingegebenen Kopfdaten werden beim Schließen verworfen. Die Planversion steht unabhängig von der Renderer-Version im Fuß.
 
+- Bei einem horizontalen Seitenwechsel stammen die wiederholten Zeilennamen aus denselben Ebenen wie die fixierte Spalte der Ansicht. Ein angeschnittener Teil einer Raute am Projektanfang wird dadurch nicht wiederholt. Platz für eine Außenbeschriftung wird nur reserviert, wenn sie außerhalb des Balkens liegt.
+
 ## Risks / Trade-offs
 
 - Ein Plan mit zu vielen Teilseiten erhält bei mehr als 80 Seiten eine sichtbare Erklärung. Größeres Papier oder eine andere Aufteilung ermöglicht einen erneuten Versuch.
