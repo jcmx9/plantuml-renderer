@@ -19,7 +19,7 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 
 ### Visualisierung
 
-- **Standard, Kompakt, Präsentation, Druck und Hoher Kontrast** ändern Schrift, Zeilenhöhen und Farben. Individuelle Farben aus dem Plan bleiben erhalten.
+- **Standard, Kompakt, Große Schrift, Druck und Hoher Kontrast** ändern Schrift, Zeilenhöhen und Farben. Individuelle Farben aus dem Plan bleiben erhalten.
 - Die **Zeitachse** passt sich dem Zoom an. Sie zeigt je nach Maßstab Jahre, Quartale, Monate, Kalenderwochen, Tage, Projekttage oder Wochentage. Kopf und linke Spalte bleiben beim Scrollen sichtbar.
 - Schattierungen zeigen arbeitsfreie Tage, eine Linie markiert heute. Notizen erscheinen rechts als Vorschau. Die vollständige Notiz steht im Tooltip, auch bei ausgeblendeter Notizspalte.
 - **Abhängigkeiten** lassen sich mit geraden oder abgerundeten Verbindungen anzeigen. Die Linien weichen Balken, Rauten und Außenbeschriftungen nach Möglichkeit aus.
@@ -28,13 +28,13 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 
 - **Strg+F** oder **⌘F** sucht nach Anzeigenamen, Aliasen, Abschnitten und optional in Notizen. Eingabe oder ↓ springt vor, Umschalt+Eingabe oder ↑ zurück. Die Suche öffnet eingeklappte Abschnitte und erreicht Ziele außerhalb des aktuellen Zeitfensters. **Esc** stellt die vorige Ansicht wieder her.
 - **Von** ist der erste Tag, **Bis** die exklusive obere Grenze. Du kannst bis zu 3.650 Tage einstellen. Die Tageszahl unter den Zoomknöpfen zeigt die Schrittweite. Mit den Pfeilen blätterst du um diesen Zeitraum. **Heute** zentriert den aktuellen Tag. **Gesamt** passt das ganze Projekt an die Fensterbreite an.
-- Mit **+ / −** oder **Strg+Mausrad** zoomst du. **100 %** entspricht 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
+- **+**, **−** und **100 %** halten den Tag in der Mitte der sichtbaren Zeitachse. **Strg+Mausrad** zoomt am Mauszeiger. Am Rand kannst du direkt zurückzoomen, um deine Stelle wiederzufinden. Unter den Tasten steht der aktuelle Maßstab. 100 % entsprechen 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
 - **Tab** erreicht Abschnitte, Aufgaben, Meilensteine und Links. Eingabe oder Leertaste klappt einen Abschnitt um oder wählt eine Aufgabe aus. Ein Klick fixiert die Hervorhebung, ein zweiter Klick oder Esc hebt sie auf.
-- **Präsentieren** vergrößert die Schrift und blendet Seitenleiste und Diagnose aus. Bei verfügbarer Freigabe läuft die Präsentation im Vollbild. **Präsentation beenden** oder Esc stellt die vorige Ansicht wieder her.
+- Links unter **Darstellung** vergrößert das Layout **Große Schrift** die Ansicht mit allen Bedienelementen. **Präsentieren** blendet Seitenleiste und Diagnose aus und wechselt nach Möglichkeit ins Vollbild. **Präsentation beenden** oder Esc stellt die vorige Ansicht wieder her.
 
 ### Termine beurteilen
 
-- Die **Übersicht** filtert über anklickbare Kennzahlen. Sie zeigt bis zu drei kommende Meilensteine. Als überfällig gelten nur Aufgaben mit verstrichenem Endtag und ausdrücklich angegebenem Fortschritt unter 100 %. Ohne Fortschrittsangabe bleibt der Status unbekannt.
+- Unter **Darstellung → Kennzahlen** kannst du den Plan mit einem Klick auf eine Zahl filtern. Die Liste zeigt bis zu drei kommende Meilensteine. Als überfällig gelten nur Aufgaben mit verstrichenem Endtag und ausdrücklich angegebenem Fortschritt unter 100 %. Ohne Fortschrittsangabe bleibt der Status unbekannt.
 - Wähle eine Aufgabe und unter **Fokus** direkte Nachbarn, alle Vorgänger, alle Nachfolger oder beide Ketten. Durchgezogene Linien zeigen zeitliche Beziehungen, gestrichelte rein visuelle Pfeile. Die Zeilen bleiben an ihrem Platz.
 - **Kritischer Pfad (BETA)** markiert kritische Aufgaben rot und knappen positiven Puffer orange gestrichelt. Die Schwelle ist einstellbar. Details zeigen Gesamtpuffer, späteste Termine und bestimmende Nachfolger.
 - Die Berechnung verwendet Kalendertage, bestehende Dauern und Abstände bis zum Ende der jeweiligen zusammenhängenden Teilkette. Sie plant Pausen, arbeitsfreie Tage und Fixtermine bei einer Verschiebung nicht neu. Fehlt eine belastbare Ende-Start-Kette, zeigt der Renderer keinen Zahlenwert.

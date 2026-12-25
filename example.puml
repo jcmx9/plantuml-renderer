@@ -112,7 +112,9 @@ end note
 
 ' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.
 ' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
-' In der Übersicht zeigen Erledigt und Überfällig nur Aufgaben mit Fortschrittsangabe.
+' Links unter Darstellung findest du Kennzahlen und Präsentieren.
+' Zoome mit Plus und Minus um die Mitte oder mit Strg und Mausrad am Zeiger.
+' Erledigt und Überfällig zählen nur Aufgaben mit Fortschrittsangabe.
 ' --- Status modifiers ---
 [workshop] is 100% completed
 [spec] is 100% completed
