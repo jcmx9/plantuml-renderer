@@ -250,7 +250,19 @@ sandbox.clearTimeout = () => {};
 run("currentFileHandle = { name: 'first.puml' }");
 sandbox.processInput(source);
 change(to, '2026-01-19');
-element('svg-wrap').wheel({ ctrlKey: true, deltaY: -1, offsetX: 0, preventDefault() {} });
+element('btn-zoom-100').click();
+const wheel = deltaY => element('svg-wrap').wheel({ctrlKey:true, deltaY, clientX:250, preventDefault() {}});
+wheel(0);
+check('Eine horizontale Bewegung speichert keinen neuen Zoom', !saveZoom && view.ppd === 14);
+view.ppd = .21;
+element('btn-zoom-out').click();
+check('Untergrenze beim Verkleinern behält Von und Bis', view.ppd === .2 && to.value === '2026-01-19' && view.windowMode === 'manual');
+view.ppd = 190;
+element('btn-zoom-in').click();
+check('Obergrenze beim Vergrößern bleibt wirksam', view.ppd === 200 && element('zoom-scale').textContent.startsWith('1429 %'));
+element('btn-zoom-100').click();
+wheel(-1);
+check('Radbewegung um einen Pixel zoomt um weniger als ein Prozent', view.ppd > 14 && view.ppd < 14.14);
 const zoom = view.ppd;
 run("currentFileHandle = { name: 'second.puml' }");
 saveZoom();
@@ -791,6 +803,12 @@ Vertraulich
 end note
 [B] displays on same row as [Anfang]`;
 const currentSVG = () => element('svg-wrap').innerHTML;
+const yearStart = parseDate('2026-03-01'), afterYear = parseDate('2027-03-01');
+const lastBar = {type:'task',name:'Jahr',start:yearStart,end:afterYear};
+check('Eine Innenbeschriftung erfordert keine zusätzlichen Tage am rechten Rand',
+  +sandbox.extendForOuterLabels([lastBar],yearStart,afterYear,()=>14) === +afterYear);
+check('Platz für eine echte Außenbeschriftung bleibt erhalten',
+  sandbox.extendForOuterLabels([{...lastBar,start:parseDate('2027-02-28')}],yearStart,afterYear,()=>14) > afterYear);
 element('chk-milestones').checked = false;
 sandbox.loadSnapshot('gemeinsam.puml', sharedMilestone);
 element('btn-collapse-all').click();

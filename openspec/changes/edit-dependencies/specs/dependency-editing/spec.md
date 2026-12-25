@@ -26,6 +26,10 @@ Der Renderer SHALL Vorgänge mit ihren zeitlich abhängigen Nachfolgern über al
 - **WHEN** ein Vorgang auf der Zeitachse oder per Tastatur verschoben wird
 - **THEN** folgen Aufgaben und Meilensteine gemäß ihren Terminankern und unabhängige Termine bleiben erhalten
 
+#### Scenario: Fester Maßstab beim Ziehen
+- **WHEN** der Benutzer während einer Verschiebung eine Zoomgeste ausführt
+- **THEN** bleiben Tagesbreite und Zieltermin der Vorschau bis zum Loslassen oder Abbruch von der Geste unberührt
+
 #### Scenario: Nur über Pfeile verbundene Folgekette
 - **WHEN** hinter einer Aufgabe ein Zeichenpfeil zu einem weiteren Zweig führt
 - **THEN** verschiebt die Geste standardmäßig auch diesen Zweig genau einmal, sofern der Benutzer Zeichenpfeile nicht ausnimmt

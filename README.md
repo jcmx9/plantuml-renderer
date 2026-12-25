@@ -19,7 +19,7 @@
 
 ### Visualisierung
 
-- **Standard, Kompakt, Präsentation, Druck und Hoher Kontrast** ändern Schrift, Zeilenhöhen und Farben. Individuelle Farben aus dem Plan bleiben erhalten.
+- **Standard, Kompakt, Große Schrift, Druck und Hoher Kontrast** ändern Schrift, Zeilenhöhen und Farben. Individuelle Farben aus dem Plan bleiben erhalten.
 - Die **Zeitachse** passt sich dem Zoom an. Sie zeigt je nach Maßstab Jahre, Quartale, Monate, Kalenderwochen, Tage, Projekttage oder Wochentage. Kopf und linke Spalte bleiben beim Scrollen sichtbar.
 - Schattierungen zeigen arbeitsfreie Tage, eine Linie markiert heute. Notizen erscheinen rechts als Vorschau. Die vollständige Notiz steht im Tooltip, auch bei ausgeblendeter Notizspalte.
 - **Abhängigkeiten** lassen sich mit geraden oder abgerundeten Verbindungen anzeigen. Die Linien weichen Balken, Rauten und Außenbeschriftungen nach Möglichkeit aus.
@@ -37,7 +37,7 @@ Drücke **E** oder wähle **Bearbeiten**. Wähle die Beziehung, klicke zuerst de
 | AE | Anfang | Ende |
 
 - **Lösen** geht per Klick auf einen Pfeil und Bestätigung. Dabei bleiben die aktuellen Termine erhalten. Liegen Terminbindung und Zeichenpfeil übereinander, kannst du auch nur den Zeichenpfeil löschen. **Esc** bricht die Auswahl oder das Ziehen ab.
-- **Verschieben** geht durch Ziehen eines Balkens oder einer Raute und mit **← / →** in Tagesschritten. Die Terminberechnung folgt der ganzen Kette. **Pfeilziele mitziehen** nimmt zusätzlich Zweige mit, die allein über Zeichenpfeile verbunden sind. Schalte die Option aus, um nur Terminbindungen zu folgen.
+- **Verschieben** geht durch Ziehen eines Balkens oder einer Raute und mit **← / →** in Tagesschritten. Beim Ziehen bleibt der Zoom bis zum Loslassen fest. Die Terminberechnung folgt der ganzen Kette. **Pfeilziele mitziehen** nimmt zusätzlich Zweige mit, die allein über Zeichenpfeile verbunden sind. Schalte die Option aus, um nur Terminbindungen zu folgen.
 - **Termin- und Quelltextänderungen** zeigt, welche Zeilen sich ändern und welche Termine beim letzten Verschieben wegen Pausen, Arbeitsabständen oder festen Enden anders folgen. **Strg+Z** oder **⌘Z** nimmt bis zu 50 Schritte im offenen Entwurf zurück.
 - Ein neuer Anschluss an einen Meilenstein als Nachfolger ist mit EA möglich. Löse eine bestehende Bindung zuerst, wenn du den Typ ändern möchtest oder sich der gewünschte Abstand nicht sicher als PlantUML ausdrücken lässt. Bei mehrdeutigen Angaben bleibt die Quelle erhalten.
 - Während der Bearbeitung pausieren Dateiwechsel und Auto-Reload. **Speichern** (**Strg+S** oder **⌘S**) fordert Schreibzugriff an. Bei erkannten externen Änderungen bleibt der Entwurf für **Kopie herunterladen** verfügbar. In der Demo oder einer Momentaufnahme lädt das Tastenkürzel eine `.puml`-Kopie herunter. **Übernehmen** hält Änderungen dort nur im Arbeitsspeicher. Interaktive HTML-Kopien sind zum Lesen und Weitergeben gedacht.
@@ -47,13 +47,13 @@ Drücke **E** oder wähle **Bearbeiten**. Wähle die Beziehung, klicke zuerst de
 
 - **Strg+F** oder **⌘F** sucht nach Anzeigenamen, Aliasen, Abschnitten und optional in Notizen. Eingabe oder ↓ springt vor, Umschalt+Eingabe oder ↑ zurück. Die Suche öffnet eingeklappte Abschnitte und erreicht Ziele außerhalb des aktuellen Zeitfensters. **Esc** stellt die vorige Ansicht wieder her.
 - **Von** ist der erste Tag, **Bis** die exklusive obere Grenze. Du kannst bis zu 3.650 Tage einstellen. Die Tageszahl unter den Zoomknöpfen zeigt die Schrittweite. Mit den Pfeilen blätterst du um diesen Zeitraum. **Heute** zentriert den aktuellen Tag. **Gesamt** passt das ganze Projekt an die Fensterbreite an.
-- Mit **+ / −** oder **Strg+Mausrad** zoomst du. **100 %** entspricht 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
+- **+**, **−** und **100 %** halten den Tag in der Mitte der sichtbaren Zeitachse. **Strg+Mausrad** zoomt am Mauszeiger. Am Rand kannst du direkt zurückzoomen, um deine Stelle wiederzufinden. Unter den Tasten steht der aktuelle Maßstab. 100 % entsprechen 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
 - **Tab** erreicht Abschnitte, Aufgaben, Meilensteine und Links. Eingabe oder Leertaste klappt einen Abschnitt um oder wählt eine Aufgabe aus. Ein Klick fixiert die Hervorhebung, ein zweiter Klick oder Esc hebt sie auf.
-- **Präsentieren** vergrößert die Schrift und blendet Seitenleiste und Diagnose aus. Bei verfügbarer Freigabe läuft die Präsentation im Vollbild. **Präsentation beenden** oder Esc stellt die vorige Ansicht wieder her.
+- Links unter **Darstellung** vergrößert das Layout **Große Schrift** die Ansicht mit allen Bedienelementen. **Präsentieren** blendet Seitenleiste und Diagnose aus und wechselt nach Möglichkeit ins Vollbild. **Präsentation beenden** oder Esc stellt die vorige Ansicht wieder her.
 
 ### Termine beurteilen
 
-- Die **Übersicht** filtert über anklickbare Kennzahlen. Sie zeigt bis zu drei kommende Meilensteine. Als überfällig gelten nur Aufgaben mit verstrichenem Endtag und ausdrücklich angegebenem Fortschritt unter 100 %. Ohne Fortschrittsangabe bleibt der Status unbekannt.
+- Unter **Darstellung → Kennzahlen** kannst du den Plan mit einem Klick auf eine Zahl filtern. Die Liste zeigt bis zu drei kommende Meilensteine. Als überfällig gelten nur Aufgaben mit verstrichenem Endtag und ausdrücklich angegebenem Fortschritt unter 100 %. Ohne Fortschrittsangabe bleibt der Status unbekannt.
 - Wähle eine Aufgabe und unter **Fokus** direkte Nachbarn, alle Vorgänger, alle Nachfolger oder beide Ketten. Durchgezogene Linien zeigen zeitliche Beziehungen, gestrichelte rein visuelle Pfeile. Die Zeilen bleiben an ihrem Platz.
 - **Kritischer Pfad (BETA)** markiert kritische Aufgaben rot und knappen positiven Puffer orange gestrichelt. Die Schwelle ist einstellbar. Details zeigen Gesamtpuffer, späteste Termine und bestimmende Nachfolger.
 - Die Berechnung verwendet Kalendertage, bestehende Dauern und Abstände bis zum Ende der jeweiligen zusammenhängenden Teilkette. Sie plant Pausen, arbeitsfreie Tage und Fixtermine bei einer Verschiebung nicht neu. Fehlt eine belastbare Ende-Start-Kette, zeigt der Renderer keinen Zahlenwert.
@@ -83,7 +83,7 @@ Prüfe vor der Weitergabe, ob die sichtbaren Beschriftungen und Notizen für die
 - **Automatisch** zeichnet die Zeitachse für das Blatt neu. **Bildschirmmaßstab** übernimmt die Tagesbreite aus der Ansicht. Beide teilen den Plan bei Bedarf zwischen ganzen Tagen und Zeilen auf. Bei gleicher Seitenzahl haben Abschnittsgrenzen Vorrang. Bei mehr als 80 Seiten hilft größeres Papier oder eine kleinere Mindestschrift.
 - **Eine Seite** passt die gesamte Ansicht auf ein Blatt ein. Dabei kann die Schrift sehr klein werden.
 - **Miniaturen**, Seitenauswahl, Bild auf/ab und Zoom steuern nur die Vorschau. Gedruckt werden alle Seiten. Ändert sich die Quelldatei, öffne für den neuen Stand die Vorschau erneut.
-- **Kopf- und Fußzeile** zeigen auf Wunsch Projekttitel, Zeitraum je Seite, Planversion, Stand und Seitenzahl. Als Stand ist das heutige Datum vorbelegt. Lösche das Datum, um es wegzulassen. Ein lokales Logo (PNG oder JPEG bis 4 MB) wird als Bild eingefügt. Logo und Eingaben gelten nur für die geöffnete Vorschau.
+- **Kopf- und Fußzeile** zeigen auf Wunsch Projekttitel, Zeitraum je Seite, Planversion, Stand und Seitenzahl. Bei wenig Platz wird die Planversion gekürzt, damit Stand und Seitenzahl lesbar bleiben. Als Stand ist das heutige Datum vorbelegt. Lösche das Datum, um es wegzulassen. Ein lokales Logo (PNG oder JPEG bis 4 MB) wird als Bild eingefügt. Logo und Eingaben gelten nur für die geöffnete Vorschau.
 - Wähle **Drucken / PDF speichern** und im Druckdialog **Als PDF speichern**. Übernimm das Papierformat, prüfe den Maßstab von 100 % und schalte die Kopf- und Fußzeilen des Browsers aus.
 
 ### Lokale Einstellungen

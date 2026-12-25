@@ -41,3 +41,5 @@ Deutsche Bedienung, keine zusätzlichen Abhängigkeiten und keine Änderung der 
 - [x] `example.puml`, Offline-Demo, beide READMEs, Versionsangaben und Roadmap zusammen aktualisieren.
 - [x] In fünf Zeitzonen, Chromium, ShellCheck, Versionsprüfung und OpenSpec prüfen. Druckseiten mit Poppler nachmessen, Text und gerenderte Seiten vergleichen.
 - [x] Änderungen gemäß AGENTS.md gemeinsam committen, den Druck-Branch prüfen lassen und über einen Pull Request bereitstellen. Zusätzlich mit dem Editor prüfen.
+- [x] Mit Chromium den Meilenstein am ersten Tag und die Fußzeile mit 80 Zeichen Planversion prüfen. Beim Wochenplan alle vier A4-Seiten mit Poppler auf Zeitabschnitte, Vorgänge und Seitennummern kontrollieren.
+- [x] Einen Jahresplan mit 120 Aufgaben über 365 Tage auf 30 PDF-Seiten und die separate Auswahl der Seiten 2 und 30 prüfen. Namen, Zeitraum, Wochenwechsel und Raute am Anfang kontrollieren.

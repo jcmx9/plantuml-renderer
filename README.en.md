@@ -19,7 +19,7 @@ Open `plantuml-renderer.html` in your browser to view [PlantUML Gantt plans](htt
 
 ### Visualisation
 
-- **Standard, Kompakt, Präsentation, Druck and Hoher Kontrast** control font size, row height and colours. Explicit task colours remain intact.
+- **Standard, Kompakt, Große Schrift, Druck and Hoher Kontrast** control font size, row height and colours. Explicit task colours remain intact.
 - The **time axis** adapts to the zoom level. It can show years, quarters, months, calendar weeks, days, project days and weekdays. The header and left column stay visible while scrolling.
 - Shading identifies closed days and a line marks today. The right column previews notes. Hovering over a bar reveals the full note even with that column hidden.
 - **Abhängigkeiten** shows straight or rounded connectors. Lines route around bars, diamonds and outer labels where space permits.
@@ -37,7 +37,7 @@ Press **E** or choose **Bearbeiten**. Select the relationship, click the predece
 | AE (SF) | Start | Finish |
 
 - To **unlink**, click an arrow and confirm. The dates stay in place. If a constraint and a drawn arrow share the same line, you can remove just the drawing. **Esc** cancels a selection or drag.
-- **Drag** a bar or diamond, or use **← / →** to move by one day. The plan recalculates the entire successor chain. **Pfeilziele mitziehen** includes branches connected only by a drawn arrow. Clear it to follow timing constraints alone.
+- **Drag** a bar or diamond, or use **← / →** to move by one day. Zoom stays fixed throughout the drag. The plan recalculates the entire successor chain. **Pfeilziele mitziehen** includes branches connected only by a drawn arrow. Clear it to follow timing constraints alone.
 - **Termin- und Quelltextänderungen** lists changed lines and shows where pauses, working-day offsets or fixed ends affected the last move. **Ctrl+Z** or **⌘Z** undoes up to 50 steps in the current draft.
 - To connect a milestone as the successor, choose EA. Unlink first to change a relationship type or when the requested offset cannot be safely expressed in PlantUML. Ambiguous changes leave the source intact.
 - Editing pauses file changes and automatic reloads. **Speichern** (**Ctrl+S** or **⌘S**) requests write access. If the file has changed externally, you can keep your draft with **Kopie herunterladen**. In the demo or a snapshot, the shortcut downloads a `.puml` copy and **Übernehmen** keeps changes in memory only. Interactive HTML copies are for viewing and sharing.
@@ -47,13 +47,13 @@ Press **E** or choose **Bearbeiten**. Select the relationship, click the predece
 
 - **Ctrl+F** or **⌘F** searches display names, aliases, sections and optionally notes. Enter or ↓ advances, Shift+Enter or ↑ goes back. Search opens collapsed sections and reaches matches outside the current date range. **Esc** restores the previous view.
 - **Von** is the first day and **Bis** is the exclusive upper bound. You can set a range of up to 3,650 days. The day count below the zoom buttons shows how far each arrow moves. **Heute** centres the current day. **Gesamt** fits the entire project to the window.
-- Zoom with **+ / −** or **Ctrl+wheel**. **100%** equals 14 pixels per day. Reloading the same file preserves zoom and collapsed sections.
+- **+**, **−** and **100 %** keep the day at the centre of the visible timeline in place. **Ctrl+wheel** zooms at the pointer. At an edge, reversing the zoom takes you back to your spot. The current scale appears below the buttons. 100% equals 14 pixels per day. Reloading the same file preserves zoom and collapsed sections.
 - **Tab** visits sections, tasks, milestones and links. Enter or Space toggles a section or selects a task. Click to pin a highlight and click again or press Esc to release it.
-- **Präsentieren** increases font size and hides the sidebar and diagnostics. It enters full screen when available. Choose **Präsentation beenden** or press Esc to restore the previous view.
+- Under **Darstellung** in the sidebar, the **Große Schrift** layout increases text size and keeps the controls visible. **Präsentieren** hides the sidebar and diagnostics and enters full screen when available. Choose **Präsentation beenden** or press Esc to restore the previous view.
 
 ### Assessing dates
 
-- Click a metric in **Übersicht** to filter the plan. The overview lists up to three upcoming milestones. Only tasks past their last day with explicit progress below 100% count as overdue. Tasks without progress data have unknown status.
+- Click a metric in **Darstellung → Kennzahlen** to filter the plan. The overview lists up to three upcoming milestones. Only tasks past their last day with explicit progress below 100% count as overdue. Tasks without progress data have unknown status.
 - Select a task and choose direct neighbours, all predecessors, all successors or both chains under **Fokus**. Solid lines indicate timing constraints. Dashed lines represent purely visual links. Rows stay in place.
 - **Kritischer Pfad (BETA)** marks critical tasks in red and small positive float with dashed orange outlines. The threshold is adjustable. Details show total float, latest dates and driving successors.
 - Float is calculated in calendar days using existing durations and lags up to the end of the connected component. It does not reschedule pauses, closed days or fixed dates after a shift. When no reliable finish-to-start chain exists, the renderer omits the numerical estimate.
@@ -83,7 +83,7 @@ Open **Druckvorschau / PDF** and choose a profile. You can then change the paper
 - **Automatisch** redraws the timeline for the paper. **Bildschirmmaßstab** uses the day width from the screen. Both split between whole days and rows, preferring section boundaries when the page count stays the same. If you exceed 80 pages, choose larger paper or a smaller minimum font size.
 - **Eine Seite** scales the entire view onto a single sheet. Text can become very small.
 - **Miniaturen**, the page selector, Page Up/Down and zoom only control the preview. All pages are printed. If the source file changes, reopen the preview for the new version.
-- **Kopf- und Fußzeile** can include the project title, date range per page, plan version, revision date and page number. The date defaults to today. Clear it to omit the date. You can add a local logo (PNG or JPEG up to 4 MB). The logo and your entries last only for this preview.
+- **Kopf- und Fußzeile** can include the project title, date range per page, plan version, revision date and page number. When space is limited, only the version is shortened to keep the date and page number visible. The date defaults to today. Clear it to omit the date. You can add a local logo (PNG or JPEG up to 4 MB). The logo and your entries last only for this preview.
 - Click **Drucken / PDF speichern** and choose **Save as PDF** in the print dialog. Keep the chosen paper size, check that the scale is 100% and disable browser headers and footers.
 
 ### Local settings

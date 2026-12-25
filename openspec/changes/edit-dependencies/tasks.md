@@ -45,3 +45,4 @@ Alle Änderungen gehören auf `feat/dependency-editor`. Deutsche UI, keine exter
 - [x] Das Verwerfen nach erkanntem Schreibkonflikt lädt auch bei gleichem Zeitstempel die externe Fassung.
 - [x] Gleiche Anzeigenamen und ausgeblendete Meilensteine ändern die Zuordnung gemeinsam dargestellter Aufgaben beim Sortieren nicht.
 - [x] Tastenkürzel erreichen den Entwurf nach Betätigung von Auswahlfeld und Checkbox. Textfelder behalten ihre üblichen Kürzel.
+- [x] Beim Ziehen bleibt der Maßstab bis zum Loslassen stabil. Eine Radgeste mit Strg verändert die Verschiebung um zwei Tage im Chromium-Test nicht.

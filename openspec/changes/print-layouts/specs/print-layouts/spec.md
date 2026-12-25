@@ -11,6 +11,18 @@ Der Renderer SHALL A4, A3, A2, A1 und A0 quer als Blattgröße verwenden und die
 - **WHEN** mehrere Seiten notwendig sind
 - **THEN** decken die Seiten den Zeitraum und alle sichtbaren Zeilen lückenlos ab und nutzen nach Möglichkeit Abschnittsgrenzen ohne zusätzliche Seite
 
+#### Scenario: Meilenstein am Zeitfensterrand
+- **WHEN** ein Meilenstein auf dem ersten Tag der Seite liegt und neben der Raute genügend Platz ist
+- **THEN** bleibt seine Beschriftung sichtbar, während die Beschriftung eines am Seitenwechsel endenden Balkens auf der vorherigen Seite bleibt
+
+#### Scenario: Wiederholte Namensspalte
+- **WHEN** ein Plan einen Meilenstein am ersten Tag enthält und über mehrere Zeitabschnitte gedruckt wird
+- **THEN** erscheinen der Name und die Abschnittsüberschriften auch auf den weiteren Seiten und die Raute nur im ersten Zeitabschnitt
+
+#### Scenario: Letzter Balken mit innenliegendem Text
+- **WHEN** der letzte Balken genau an der oberen Grenze des gewählten Zeitfensters endet und seine Beschriftung innen steht
+- **THEN** bleiben die Anzahl Tage in der Ansicht und die Zeitangabe im Druck ohne zusätzlichen Randtag erhalten
+
 #### Scenario: Eine Seite
 - **WHEN** das Einpassen auf eine Seite kleinere Schrift erfordert
 - **THEN** kann der Benutzer die tatsächliche Schriftgröße vor dem Druck erkennen
@@ -36,6 +48,10 @@ Der Renderer SHALL Titel, Zeitraum, Planversion, Datum, Seitennummer und ein opt
 #### Scenario: Vertrauliche Angaben und Firmenlogo
 - **WHEN** der Benutzer die Angaben oder das Logo hinzufügt und die Vorschau dann schließt
 - **THEN** enthalten nur die gewünschten Druckseiten diese Angaben und keine der Eingaben gelangt in die Quelle, HTML-Kopien oder nachfolgende Projekte
+
+#### Scenario: Lange Versionsangabe
+- **WHEN** die Planversion zu breit für die Fußzeile ist
+- **THEN** wird nur die Planversion gekürzt und Standdatum sowie Seitennummer bleiben vollständig lesbar
 
 #### Scenario: Fehler bei der Bildauswahl
 - **WHEN** ein ungültiges Bild ausgewählt wird
