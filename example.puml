@@ -111,8 +111,8 @@ end note
 [Demo anchor] -> [Parallel B]
 [Demo anchor] -> [Side note]
 
-' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.
-' Bearbeiten testen: E drücken, EA wählen, erst Spike T+0, dann Spike T+10 anklicken.
+' Suche links nach middle und wähle unter Fokus alle Vorgänger.
+' Drücke E, wähle links EA und klicke erst Spike T+0, dann Spike T+10 an.
 ' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.
 ' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.
 ' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.

@@ -20,4 +20,16 @@ Der Renderer SHALL Kennzahlen, Darstellung und Präsentationsstart ausschließli
 
 #### Scenario: Arbeiten und Weitergeben
 - **WHEN** ein Plan in der Anwendung oder als interaktive HTML-Kopie geöffnet ist
-- **THEN** lassen sich die Kennzahlen links aufklappen und die Präsentation links starten, während die Suche über dem Diagramm verfügbar bleibt
+- **THEN** stehen Suche, Treffer, Fokus, Kennzahlen und Präsentationsstart in der linken Leiste und die Zeitachse beginnt oben im Planbereich
+
+#### Scenario: Aufgabe oder Kennzahl auswählen
+- **WHEN** der Benutzer bei nach unten gescrollter Seitenleiste eine Aufgabe oder Kennzahl anklickt
+- **THEN** zeigt die offene Leiste die Auswahl mit ihren Details an, während eine eingeklappte Leiste geschlossen bleibt
+
+#### Scenario: Eingeklappte Seitenleiste
+- **WHEN** der Benutzer bei ausgeblendeter Seitenleiste Strg+F oder ⌘F drückt
+- **THEN** klappt die Leiste auf und der Fokus liegt im Suchfeld
+
+#### Scenario: Hinweise und Präsentation
+- **WHEN** Hinweise erscheinen oder der Benutzer eine Präsentation startet
+- **THEN** stehen die Hinweise beziehungsweise die Präsentationssteuerung unter dem Plan und die Zeitachse bleibt oben

@@ -32,7 +32,8 @@ async function browserChecks(demo) {
   window.addEventListener('unhandledrejection', e => fail.push(String(e.reason)));
   try {
     check('Start ohne Diagramm', id('date-from').disabled && !main());
-    const sideControls = doc => ['toggle-summary','overview','present','layout'].every(name =>
+    const sideControls = doc => ['toggle-summary','overview','present','layout','workspace-tools','search',
+      'search-notes','prev-hit','next-hit','clear-search','focus-mode','inspector'].every(name =>
       doc.querySelectorAll('#'+name).length === 1 && doc.getElementById('panel-left').contains(doc.getElementById(name))) &&
       doc.getElementById('workspace-tools').contains(doc.getElementById('search'));
     check('Keine Präsentation ohne Plan',!id('present').getClientRects().length);
@@ -45,13 +46,50 @@ async function browserChecks(demo) {
     check('Keine vollständigen Klone', !document.querySelector('.sticky-overlay .bar-shape, .sticky-overlay .dep-arrow'));
     check('Balken und Rauten sind benannte Schaltflächen', [...main().querySelectorAll('[data-key]')]
       .every(el => el.getAttribute('role') === 'button' && el.getAttribute('aria-label') === el.dataset.name));
+    const sidebar = id('panel-left');
+    const settleSidebar = () => sidebar.getAnimations().forEach(animation => animation.finish());
+    const visibleInSidebar = name => {
+      const box = id(name).getBoundingClientRect(), panel = sidebar.getBoundingClientRect();
+      return box.height > 0 && box.top >= panel.top - 1 && box.bottom <= panel.bottom + 1;
+    };
     click('btn-collapse');
     check('Eingeklappte Leiste hat keine Tabstopps',id('panel-left').inert);
-    click('btn-collapse');
+    for (const modifier of ['ctrlKey','metaKey']) {
+      if (!id('panel-left').inert) click('btn-collapse');
+      settleSidebar();
+      sidebar.scrollTop = sidebar.scrollHeight;
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',[modifier]:true,bubbles:true,cancelable:true}));
+      settleSidebar();
+      check('Suchkürzel öffnet die linke Leiste und fokussiert das Suchfeld ('+modifier+')',
+        !sidebar.inert && document.activeElement===id('search') && visibleInSidebar('search'));
+    }
+    if (id('panel-left').inert) click('btn-collapse');
+    sidebar.scrollTop = sidebar.scrollHeight;
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',ctrlKey:true,bubbles:true,cancelable:true}));
+    check('Erneutes Suchkürzel holt auch ein bereits fokussiertes Suchfeld zurück',visibleInSidebar('search'));
+    id('search').blur();
     click('btn-zoom-100');
     processInput(demo);
     check('Zoom bei Reload', state.ppd === 14);
     const wrap = id('svg-wrap');
+    const planAtTop = () => {
+      const panel = id('panel-right');
+      return Math.abs(wrap.getBoundingClientRect().top - panel.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(panel).paddingTop)) <= 1;
+    };
+    check('Der Plan beginnt ohne Bedienleiste oben',planAtTop());
+    const fitsNarrowSidebar = () => {
+      const old = sidebar.style.width;
+      sidebar.classList.add('no-transition');
+      sidebar.style.width = '160px';
+      const tools = id('workspace-tools');
+      const fits = sidebar.offsetWidth === 160 && tools.scrollWidth <= tools.clientWidth + 1 &&
+        sidebar.scrollWidth <= sidebar.clientWidth + 1;
+      sidebar.style.width = old;
+      sidebar.getBoundingClientRect();
+      sidebar.classList.remove('no-transition');
+      return fits;
+    };
     wrap.scrollTop = 100;
     wrap.scrollLeft = 100;
     const viewport = wrap.getBoundingClientRect();
@@ -150,7 +188,10 @@ async function browserChecks(demo) {
     check('Schwelle für positiven Puffer markiert QA und belässt die Aufgabenfarbe',
       main().querySelector('[data-key="qa"] [stroke="#ce7100"]') &&
       main().querySelector('[data-key="workshop"] .bar-shape[fill="#95a5a6"]'));
+    sidebar.scrollTop = sidebar.scrollHeight;
     id('overview').querySelector('[data-group="near"]').click();
+    check('Kennzahl holt Treffer und Details in den sichtbaren Bereich',
+      visibleInSidebar('hit-count') && visibleInSidebar('inspector'));
     check('Knappe Ketten haben eine Erklärung', selection.results.some(it => it.name === 'qa')
       && id('timing').textContent.includes('Gesamtpuffer'));
     change('slack-limit','0');
@@ -191,6 +232,9 @@ async function browserChecks(demo) {
     check('Fokus nach Rendern', document.activeElement?.dataset.key === 'qa');
     change('search', 'QA sweep', 'input');
     change('focus-mode', 'predecessors');
+    check('Treffer und Fokusdetails bleiben neben dem Plan',
+      planAtTop() && !id('inspector').hidden && id('panel-left').contains(id('inspector')));
+    check('Suche und Details passen in die schmalste Leiste',fitsNarrowSidebar());
     check('Vorgängerkette', !main().querySelector('[data-key="workshop"]').classList.contains('muted')
       && main().querySelector('[data-key="bugs"].muted'));
     check('Fokus in Grafik übernommen',cleanSVG(main()).querySelector('[opacity="0.18"],[opacity=".18"]'));
@@ -200,10 +244,17 @@ async function browserChecks(demo) {
     check('Verkettung ohne explizite Pfeile',main().querySelector('.context[data-from="Phase one"][data-to="Phase two"]'));
     click('clear-search');
     const selectBar = key => main().querySelector('[data-key="'+key+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    sidebar.scrollTop = sidebar.scrollHeight;
     selectBar('qa');
+    check('Balkenklick zeigt die Details auch in der gescrollten Leiste',visibleInSidebar('inspector'));
     check('Auswahl am Balken',id('inspect-name').textContent === 'QA sweep' && main().querySelectorAll('[data-key].selected').length === 1);
     selectBar('qa');
     check('Zweiter Klick löst die Auswahl',id('inspector').hidden && !main().querySelector('.selected'));
+    click('btn-collapse');
+    selectBar('qa');
+    check('Balkenklick lässt eine eingeklappte Leiste geschlossen',
+      sidebar.inert && main().querySelector('[data-key="qa"].selected'));
+    click('btn-collapse');
     click('clear-search');
     change('search','architects','input');
     check('Notizsuche standardmäßig aus',id('hit-count').textContent === 'Kein Treffer');
@@ -252,10 +303,14 @@ async function browserChecks(demo) {
     const before = state.ppd;
     click('present');
     check('Präsentation', document.body.classList.contains('presenting'));
+    check('Präsentationssteuerung steht unter der Grafik',planAtTop() &&
+      id('presentation-bar').getBoundingClientRect().top >= wrap.getBoundingClientRect().bottom-1);
     click('end-present');
     check('Präsentation beenden', !document.body.classList.contains('presenting') && state.ppd === before);
     processInput(demo.split('\n').map((line,i) => i === 17 ? '' : line).join('\n'));
     const warning = document.querySelector('#warn-banner .warn-row');
+    check('Hinweise verdecken den oberen Planrand nicht',planAtTop() &&
+      id('warn-banner').getBoundingClientRect().top >= id('app').getBoundingClientRect().bottom-1);
     check('Originalzeile ' + id('warn-banner').textContent.slice(0,200), warning?.textContent.includes('19'));
     warning?.click();
     check('Zeilensprung', document.querySelector('.src-line.current')?.dataset.line === '19');
@@ -809,7 +864,16 @@ async function browserChecks(demo) {
       loadSnapshot('Beispiel',original);
       press(id('search'),'e');
       check('E im Suchfeld lässt den Plan im Lesemodus',id('edit-tools').hidden);
+      sidebar.scrollTop = sidebar.scrollHeight;
+      click('btn-collapse');
+      settleSidebar();
       press(document.body,'e');
+      settleSidebar();
+      check('E holt die Bearbeitung samt Rückmeldung in die Seitenleiste',!id('panel-left').inert &&
+        ['btn-edit','edit-tools','edit-hint','edit-save','edit-with-arrows'].every(name =>
+          sidebar.contains(id(name)) && visibleInSidebar(name)) && planAtTop());
+      if (id('panel-left').inert) click('btn-collapse');
+      check('Editor passt in die schmalste Leiste',fitsNarrowSidebar());
       check('E aktiviert den Editiermodus und zeigt implizite Kanten',!id('edit-tools').hidden &&
         id('btn-edit').getAttribute('aria-pressed') === 'true' && arrow('B','C')?.dataset.kind === 'EA' &&
         arrow('a','Frei')?.dataset.kind === 'arrow' && id('edit-kind').value === 'EA' && id('chk-timed').checked);
@@ -839,7 +903,13 @@ async function browserChecks(demo) {
         press(document.body,'z',{ctrlKey:true});
         check('Rückgängig bis zum Original nach '+kind,state.rawText === original && id('edit-undo').disabled);
       }
+      sidebar.scrollTop = sidebar.scrollHeight;
+      click('btn-collapse');
+      settleSidebar();
       tap(arrow('a','Frei'));
+      settleSidebar();
+      check('Löschen eines Pfeils zeigt die Bestätigung links neben dem Plan',
+        !sidebar.inert && visibleInSidebar('edit-remove') && visibleInSidebar('edit-cancel') && planAtTop());
       click('edit-remove');
       check('Gestrichelten Pfeil entfernen', !arrow('a','Frei') && !state.rawText.includes('->'));
       click('edit-undo');
@@ -875,9 +945,10 @@ async function browserChecks(demo) {
       press(bar('a'),'ArrowRight');
       click('btn-demo');
       await openSingle(null,new File(['[Andere] requires 1 day'],'andere.puml'));
+      sidebar.scrollTop = sidebar.scrollHeight;
       press(document.body,'e');
       check('Entwurf vor Dateiwechsel und unbeabsichtigtem Beenden geschützt',
-        state.rawText === draft && !id('edit-confirm-discard').hidden);
+        state.rawText === draft && visibleInSidebar('edit-confirm-discard'));
       click('edit-cancel');
       const oldDownload = dl;
       let copyName, copyBlob;

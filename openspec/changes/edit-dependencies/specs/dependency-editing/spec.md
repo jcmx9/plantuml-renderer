@@ -3,6 +3,10 @@
 ### Requirement: Beziehungen direkt im Diagramm bearbeiten
 Der Renderer SHALL im Editiermodus die Wahl von Anfang–Anfang, Anfang–Ende, Ende–Anfang und Ende–Ende sowie das Lösen einer ausgewählten Verbindung ermöglichen.
 
+#### Scenario: Bearbeitung in der Seitenleiste
+- **WHEN** der Benutzer bei ausgeblendeter Seitenleiste die Bearbeitung mit E beginnt
+- **THEN** öffnet sich die Leiste links und enthält Beziehungstyp, Rückmeldungen, Bestätigungen und Speichern, während die Zeitachse oben bleibt
+
 #### Scenario: Anlegen
 - **WHEN** der Benutzer den Typ wählt und zuerst den Vorgänger und danach den Nachfolger anklickt
 - **THEN** richten sich die betroffenen Termine nach den gewählten Ankern und der Plan zeigt die Verbindung

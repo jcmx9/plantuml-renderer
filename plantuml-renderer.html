@@ -102,31 +102,45 @@ input[type=date] { width:100%; padding:4px; color:var(--ink); }
 #zoom-label { text-align:center; font-variant-numeric:tabular-nums; }
 hr { border:none; border-top:1px solid var(--edge); }
 #panel-right { flex:1; min-width:0; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
-#workspace-tools { background:#fff; border:1px solid var(--edge); border-radius:10px; padding:10px; flex:none; }
+#workspace-tools { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; border-top:1px solid var(--edge); padding-top:12px; margin-top:5px; }
 .toolbar { gap:10px; }
-.search-box { flex:1 1 300px; border:1px solid var(--edge); border-radius:7px; color:var(--sub); padding:0 5px 0 10px; gap:2px; }
+.search-box { border:1px solid var(--edge); border-radius:7px; color:var(--sub); padding:0 4px 0 9px; gap:2px; }
 .search-box:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px #12636522; }
 .search-box input { flex:1; outline:none; padding:8px; border:0; color:var(--ink); background:transparent; }
 .search-box button { padding:0 6px; border:none; font-size:16px; min-height:26px; }
-#hit-count { font-size:12px; white-space:nowrap; }
-#inspector { padding:10px 3px 0; border-top:1px solid var(--edge); margin-top:10px; }
+#search::-webkit-search-cancel-button { display:none; }
+#workspace-tools:has(#inspector[hidden]) #search:placeholder-shown + #clear-search { display:none; }
+.search-options,.search-results { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.search-options { justify-content:space-between; }
+.search-results:has(#hit-count:empty) { display:none; }
+.search-results button { min-width:30px; min-height:28px; padding:2px 6px; font-size:15px; }
+#hit-count { margin-right:auto; font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; }
+#inspector { border-radius:7px; padding:10px; background:var(--wash); }
+#inspector label { flex:1 1 100%; min-width:0; flex-wrap:wrap; }
+#focus-mode { flex:1 1 130px; max-width:100%; }
 #view-actions button { display:flex; align-items:center; justify-content:center; gap:6px; flex:1 1 112px; }
 #overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr)); gap:5px; }
 #overview button { font-variant-numeric:tabular-nums; text-align:left; overflow-wrap:anywhere; padding:4px 7px; }
 #overview button b { font-size:15px; margin-right:6px; color:var(--accent); }
 #overview button:last-of-type,#overview small { grid-column:1 / -1; overflow-wrap:anywhere; }
-.inspect-title { justify-content:space-between; }
+.inspect-title { align-items:flex-start; }
 #inspect-name,#timing { overflow-wrap:anywhere; }
-#timing { font-size:13px; line-height:1.6; color:var(--sub); }
+#timing { margin-top:6px; font-size:13px; line-height:1.6; color:var(--sub); }
 #edge-legend { color:var(--accent); }
 #btn-edit kbd { font:inherit; font-size:11px; border:1px solid #a6bfc7; border-radius:3px; padding:0 4px; margin-left:3px; }
-#edit-tools { border-top:1px solid var(--edge); padding:10px 0 0; margin-top:10px; }
-#edit-tools .toolbar { gap:6px; }
+.editing #panel-left > .io-ctrl > :not(#file-status,#file-hint) { display:none; }
+#edit-tools { padding-top:8px; border-top:1px solid var(--edge); }
+#edit-tools .toolbar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(117px,100%),1fr)); gap:6px; }
+#edit-tools :is(label,output,#edit-hint,#edit-remove,#edit-confirm-discard) { grid-column:1 / -1; }
+#edit-tools button { padding:5px; overflow-wrap:anywhere; }
+#edit-kind { flex:1 1 156px; max-width:100%; }
+#edit-tools label:first-child { flex-wrap:wrap; }
+#edit-tools #edit-changes summary { overflow-wrap:anywhere; font-size:13px; }
 #edit-tools label { font-size:12px; font-weight:600; }
-#edit-status { flex:1 0 auto; font-size:12px; font-weight:600; color:var(--accent); }
+#edit-status { margin-top:4px; font-size:12px; font-weight:600; color:var(--accent); }
 #edit-status.dirty { color:#924f08; }
 #edit-feedback { margin-top:8px; background:#eef7f6; border-radius:6px; padding:6px 9px; min-height:36px; }
-#edit-hint { font-size:13px; flex:1 1 270px; overflow-wrap:anywhere; }
+#edit-hint { font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
 #edit-tools .danger { color:#902c1e; border-color:#daa9a1; }
 #edit-changes { margin-top:6px; }
 #edit-changes pre { max-height:130px; overflow:auto; font:12px/1.5 monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -174,14 +188,12 @@ body.presenting button { font-size:15px; }
   #panel-right { padding:8px; }
   #panel-left { padding:10px; max-width:48%; }
   .toolbar { gap:5px; }
-  .search-box { flex-wrap:wrap; }
-  .search-box input { min-width:76px; }
 }
 
 #warn-banner {
   position: relative;
   flex-shrink: 0; display: none; max-height: 120px; overflow-y: auto;
-  background: #fff0f0; color: #c0392b; border-bottom: 1px solid #c0392b;
+  background: #fff0f0; color: #c0392b; border-top: 1px solid #c0392b;
   padding: 6px 32px 6px 12px; font-size: 12px; line-height: 1.5;
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
 }
@@ -334,7 +346,6 @@ body.print-view { display:flex; flex-direction:row; background:#e2e9ed; }
 </style>
 </head>
 <body>
-<div id="warn-banner" aria-live="polite"></div>
 <div id="app">
 
   <div id="panel-left" style="width:304px">
@@ -356,6 +367,66 @@ body.print-view { display:flex; flex-direction:row; background:#e2e9ed; }
       <small id="file-status" role="status">Datei hierher ziehen</small>
       <div class="row"><button id="btn-demo" class="text-btn">Beispiel laden</button>
         <button id="btn-recent" class="text-btn" hidden></button></div>
+    </div>
+
+    <div id="workspace-tools" hidden>
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+        <input type="search" id="search" aria-label="Projekt durchsuchen" aria-keyshortcuts="Control+F Meta+F" placeholder="Projekt durchsuchen" title="Aufgabe, Alias oder Abschnitt suchen (Strg+F oder ⌘F)" autocomplete="off">
+        <button id="clear-search" aria-label="Auswahl aufheben" title="Zur vorigen Ansicht (Esc)">×</button>
+      </div>
+      <div class="search-options">
+        <label><input type="checkbox" id="search-notes"> In Notizen</label>
+        <button id="btn-edit" class="io-ctrl" aria-controls="edit-tools" aria-pressed="false" aria-keyshortcuts="E" title="Bearbeiten (E) oder mit Umschalt + Klick einen Vorgänger wählen">Bearbeiten <kbd>E</kbd></button>
+      </div>
+      <div class="search-results">
+        <output id="hit-count" for="search"></output>
+        <button id="prev-hit" aria-label="Vorheriger Treffer" title="Umschalt + Eingabe">↑</button>
+        <button id="next-hit" aria-label="Nächster Treffer" title="Eingabe">↓</button>
+      </div>
+      <div id="inspector" hidden>
+        <div class="inspect-title"><strong id="inspect-name"></strong>
+          <label>Fokus
+            <select id="focus-mode">
+              <option value="none">Nur Auswahl</option><option value="direct">Direkte Nachbarn</option>
+              <option value="predecessors">Alle Vorgänger</option><option value="successors">Alle Nachfolger</option>
+              <option value="both">Beide Ketten</option>
+            </select>
+          </label>
+        </div>
+        <div id="timing" aria-live="polite"></div>
+        <small id="edge-legend" hidden>Durchgezogen · Terminbeziehung &nbsp; / &nbsp; Gestrichelt · visueller Pfeil</small>
+      </div>
+      <div id="edit-tools" class="io-ctrl" hidden>
+        <div class="toolbar">
+          <label>Beziehung
+            <select id="edit-kind">
+              <option value="EA">EA · Ende → Anfang</option>
+              <option value="AA">AA · Anfang → Anfang</option>
+              <option value="EE">EE · Ende → Ende</option>
+              <option value="AE">AE · Anfang → Ende</option>
+            </select>
+          </label>
+          <label title="Bei Verschiebungen auch nur durch gezeichnete Pfeile verbundene Nachfolger mitnehmen"><input id="edit-with-arrows" type="checkbox" checked> Pfeilziele mitziehen</label>
+          <output id="edit-status"></output>
+          <button id="edit-undo" title="Letzte Änderung zurücknehmen (Strg oder ⌘ + Z)">↶ Rückgängig</button>
+          <button id="edit-discard">Verwerfen…</button>
+          <button id="edit-copy" title="Aktuellen Entwurf als separate .puml-Datei herunterladen">Kopie herunterladen</button>
+          <button id="edit-save" class="btn-primary" title="Geöffnete Datei speichern (Strg oder ⌘ + S)">Speichern</button>
+        </div>
+        <div id="edit-feedback" class="toolbar">
+          <span id="edit-hint" role="status"></span>
+          <button id="edit-remove" class="danger" hidden>Beziehung lösen</button>
+          <button id="edit-only-arrow" hidden>Nur Pfeil löschen</button>
+          <button id="edit-confirm-discard" class="danger" hidden>Entwurf verwerfen</button>
+          <button id="edit-cancel" hidden>Abbrechen</button>
+        </div>
+        <details id="edit-changes" hidden>
+          <summary>Termin- und Quelltextänderungen</summary>
+          <div id="edit-effects"></div>
+          <pre id="edit-diff"></pre>
+        </details>
+      </div>
     </div>
 
     <div id="source-preview"><pre id="source-preview-pre"></pre></div>
@@ -517,69 +588,6 @@ body.print-view { display:flex; flex-direction:row; background:#e2e9ed; }
 
   <div id="splitter"><button id="btn-collapse" title="Panel einklappen">◀</button></div>
   <div id="panel-right">
-    <div id="workspace-tools" hidden>
-      <div class="toolbar">
-        <div class="search-box">
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
-          <input type="search" id="search" aria-label="Projekt durchsuchen" placeholder="Aufgabe, Alias oder Abschnitt suchen" autocomplete="off">
-          <output id="hit-count" for="search"></output>
-          <button id="prev-hit" aria-label="Vorheriger Treffer" title="Umschalt + Eingabe">↑</button>
-          <button id="next-hit" aria-label="Nächster Treffer" title="Eingabe">↓</button>
-          <button id="clear-search" aria-label="Auswahl aufheben" title="Zur vorigen Ansicht (Esc)">×</button>
-        </div>
-        <label><input type="checkbox" id="search-notes"> In Notizen</label>
-        <button id="btn-edit" class="io-ctrl" aria-controls="edit-tools" aria-pressed="false" aria-keyshortcuts="E" title="Bearbeiten (E) oder mit Umschalt + Klick einen Vorgänger wählen">Bearbeiten <kbd>E</kbd></button>
-      </div>
-      <div id="edit-tools" class="io-ctrl" hidden>
-        <div class="toolbar">
-          <label>Beziehung
-            <select id="edit-kind">
-              <option value="EA">EA · Ende → Anfang</option>
-              <option value="AA">AA · Anfang → Anfang</option>
-              <option value="EE">EE · Ende → Ende</option>
-              <option value="AE">AE · Anfang → Ende</option>
-            </select>
-          </label>
-          <label title="Bei Verschiebungen auch nur durch gezeichnete Pfeile verbundene Nachfolger mitnehmen"><input id="edit-with-arrows" type="checkbox" checked> Pfeilziele mitziehen</label>
-          <output id="edit-status"></output>
-          <button id="edit-undo" title="Letzte Änderung zurücknehmen (Strg oder ⌘ + Z)">↶ Rückgängig</button>
-          <button id="edit-discard">Verwerfen…</button>
-          <button id="edit-copy" title="Aktuellen Entwurf als separate .puml-Datei herunterladen">Kopie herunterladen</button>
-          <button id="edit-save" class="btn-primary" title="Geöffnete Datei speichern (Strg oder ⌘ + S)">Speichern</button>
-        </div>
-        <div id="edit-feedback" class="toolbar">
-          <span id="edit-hint" role="status"></span>
-          <button id="edit-remove" class="danger" hidden>Beziehung lösen</button>
-          <button id="edit-only-arrow" hidden>Nur Pfeil löschen</button>
-          <button id="edit-confirm-discard" class="danger" hidden>Entwurf verwerfen</button>
-          <button id="edit-cancel" hidden>Abbrechen</button>
-        </div>
-        <details id="edit-changes" hidden>
-          <summary>Termin- und Quelltextänderungen</summary>
-          <div id="edit-effects"></div>
-          <pre id="edit-diff"></pre>
-        </details>
-      </div>
-      <div id="inspector" hidden>
-        <div class="inspect-title"><strong id="inspect-name"></strong>
-          <label>Fokus
-            <select id="focus-mode">
-              <option value="none">Nur Auswahl</option><option value="direct">Direkte Nachbarn</option>
-              <option value="predecessors">Alle Vorgänger</option><option value="successors">Alle Nachfolger</option>
-              <option value="both">Beide Ketten</option>
-            </select>
-          </label>
-        </div>
-        <div id="timing" aria-live="polite"></div>
-        <small id="edge-legend" hidden>Durchgezogen · Terminbeziehung &nbsp; / &nbsp; Gestrichelt · visueller Pfeil</small>
-      </div>
-    </div>
-    <nav id="presentation-bar" aria-label="Präsentation" hidden>
-      <button id="slide-prev" aria-label="Vorheriger Zeitraum">‹</button>
-      <button id="slide-today">Heute</button><button id="slide-all">Gesamt</button>
-      <button id="slide-next" aria-label="Nächster Zeitraum">›</button>
-      <button id="end-present">Präsentation beenden</button>
-    </nav>
     <div id="welcome" class="io-ctrl">
       <div class="intro">
         <div class="mini-chart" aria-hidden="true">
@@ -598,8 +606,15 @@ body.print-view { display:flex; flex-direction:row; background:#e2e9ed; }
       </div>
     </div>
     <div id="svg-wrap"></div>
+    <nav id="presentation-bar" aria-label="Präsentation" hidden>
+      <button id="slide-prev" aria-label="Vorheriger Zeitraum">‹</button>
+      <button id="slide-today">Heute</button><button id="slide-all">Gesamt</button>
+      <button id="slide-next" aria-label="Nächster Zeitraum">›</button>
+      <button id="end-present">Präsentation beenden</button>
+    </nav>
   </div>
 </div>
+<div id="warn-banner" aria-live="polite"></div>
 <div id="gantt-tooltip"></div>
 <script>
 // ─── Date Utilities ───────────────────────────────────────────────────────────
@@ -3188,6 +3203,7 @@ function refreshOverview() {
     button.addEventListener('click', () => {
       byId('search').value = '';
       selectResults(matches,key);
+      revealSidebarSelection();
     });
     panel.appendChild(button);
   }
@@ -3390,12 +3406,21 @@ function inspectBar(el) {
   byId('hit-count').textContent = '';
   if (byId('focus-mode').value === 'none') paintSelection();
   else render();
+  revealSidebarSelection();
+}
+
+function revealSidebarSelection() {
+  if (!byId('panel-left').inert) byId('workspace-tools').scrollIntoView?.({block:'nearest'});
+}
+
+function openSidebar() {
+  if (byId('panel-left').inert) byId('btn-collapse').click();
 }
 
 function showLine(warning) {
   const target = byId('source-preview').querySelector('[data-line="'+warning.lineNum+'"]');
   if (target) {
-    if (byId('panel-left').style.width === '0px') byId('btn-collapse').click();
+    openSidebar();
     byId('source-preview').querySelector('.current')?.classList.remove('current');
     target.classList.add('current');
     target.scrollIntoView({block:'center'});
@@ -4811,7 +4836,7 @@ let EMBEDDED_SOURCE = null;
 let EMBEDDED_VIEW = null;
 
 // Offline-Demo, auf Gleichheit mit example.puml geprüft.
-const DEMO_SOURCE = "@startgantt name\ntitle Auth Refactor Sprint — Q2 2026\n\n' --- Project frame ---\nProject starts 2026-05-18\n\nsaturday are closed\nsunday are closed\n2026-05-25 is closed\n2026-06-22 to 2026-06-24 are closed\n2026-06-23 is open\n\n/' Block comment:\n   This example exercises the full subset of PlantUML Gantt syntax\n   supported by the renderer. Parallel streams converge at QA. '/\n\n-- Discovery --\n[Stakeholder workshop] as [workshop] lasts 2 days\n[Tech spec] as [spec] starts at [workshop]'s end and lasts 4 days\n[Vendor briefing] as [vend] starts 2026-05-21 and requires 1 week and 4 days\nnote bottom\nSpec review with architects.\nConfirm API contract before implementation starts.\nend note\n\n-- Implementation [2] --\n[API endpoints]    as [api]    starts at [spec]'s end - 2 days and lasts 21 days\n[Auth middleware]  as [middle] starts at [spec]'s end and lasts 5 days\n[Frontend wiring]  as [fe]     starts at [api]'s end and lasts 6 days\n[Migration script] as [mig]    starts at [api]'s start + 2 working days and lasts 4 days\n[Security audit]   as [sec]    starts at [middle]'s end + 1 working day and lasts 3 days\n[Hardening window] as [hw]     starts 2026-06-22 and ends 2026-06-26\n[Doc draft]        as [doc]    starts at [api]'s end and ends 2026-07-03\n\n' --- pauses on (task gets paused on specific date and/or weekday) ---\n[doc] pauses on 2026-06-25\n[doc] pauses on monday\n\n-- QA & Release --\n[QA sweep]     as [qa]     starts 1 working day after [fe]'s end and lasts 3 days\n[Bug buffer]   as [bugs]   starts at [qa]'s end and lasts 2 days then [Production deploy] lasts 1 days\n[Release tag]                happens at [Production deploy]'s end\n[Post-release monitoring] as [post] happens on 3 days after [Release tag]'s end\n\n-- Reference forms --\n' --- D+n relative Tagesnotation (Doku-Standard: D+0 = Project starts) ---\n[Spike T+0]    as [spike0]   starts D+0 and lasts 2 days\n[Spike T+10]   as [spike10]  starts D+10 and lasts 1 day\n[Wrap-up]      as [wrap]     ends D+50 and requires 2 days\n\n' --- ends DATE standalone und ends DATE + requires ---\n[Audit deadline] ends 2026-07-15\n[Compliance review] ends 2026-07-20 and requires 4 days\n\n' --- occurs from [M1] to [M2] (Task-Span zwischen Milestones) ---\n[Project lifespan] occurs from [Kick-off] to [Release tag]\n\n' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---\n[Parallel A] requires 3 days\n[Parallel A] starts 2026-06-15\n[Parallel B] starts 2026-06-25 and lasts 2 days\n[Parallel B] displays on same row as [Parallel A]\n[Side note] happens 2026-07-05\n[Side note] displays on same row as [Audit deadline]\n\n' --- Simplified task succession: then am Zeilenende ---\n[Phase one] requires 3 days then\n[Phase two] requires 2 days then\n[Phase three] requires 1 day\n\n' --- Backward constraints (starts N (working) days before) ---\n[Pre-flight check] starts 2 days before [workshop]'s start\n[Vendor handover] starts 3 working days before [spec]'s end and lasts 1 day\n[Mirror window] starts 1 day before [api]'s start and ends at [api]'s end\n\n' --- end-anchor: requires N and ends at [Y]'s end ---\n[Sync with api] requires 3 days and ends at [api]'s end\n\n' --- Milestones (absolute / pivot variants + backward) ---\n[Demo anchor] happens 2026-05-15\n[Kick-off]    happens 2026-05-18\n[QA gate]     happens at [qa]'s start\n[Bug-bash]    happens at [Production deploy]'s end + 2 days\n[Pre-kickoff] happens on 5 days before [Kick-off]'s start\n[Heads-up]    happens on 2 working days before [workshop]'s start\n\n' --- Visual dependency arrows (no date change) ---\n[workshop] -> [spec]\n[workshop] -> [vend]\n[spec] -> [api]\n[spec] -> [middle]\n[api] -> [fe]\n[api] -> [mig]\n[middle] -> [sec]\n[fe] -> [qa]\n[middle] -> [qa]\n[mig] -> [qa]\n[qa] -> [bugs]\n[bugs] -> [Production deploy]\n[fe] -> [hw]\n[hw] -> [Release tag]\n\n' --- Reference-Forms-Demos an Demo-Anchor hängen (soft arrows, kein Datums-Shift) ---\n[Demo anchor] -> [Kick-off]\n[Demo anchor] -> [spike0]\n[Demo anchor] -> [spike10]\n[Demo anchor] -> [wrap]\n[Demo anchor] -> [Audit deadline]\n[Demo anchor] -> [Compliance review]\n[Demo anchor] -> [Parallel A]\n[Demo anchor] -> [Parallel B]\n[Demo anchor] -> [Side note]\n\n' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.\n' Bearbeiten testen: E drücken, EA wählen, erst Spike T+0, dann Spike T+10 anklicken.\n' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.\n' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.\n' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.\n' Druckvorschau im Standardlayout bei 100 % öffnen und Übersicht wählen.\n' Vergleiche beide A4-Seiten mit der einzelnen A3-Seite und den Abschnittsgrenzen.\n' Links unter Darstellung findest du Kennzahlen und Präsentieren.\n' Zoome mit Plus und Minus um die Mitte oder mit Strg und Mausrad am Zeiger.\n' Erledigt und Überfällig zählen nur Aufgaben mit Fortschrittsangabe.\n' --- Status modifiers ---\n[workshop] is 100% completed\n[spec] is 100% completed\n[api] is 60% completed\n[middle] is 40% completed\n[fe] is 20% completed\n[mig] is 50% completed\n\n' --- Highlights ---\n[Release tag] is colored in #c0392b/white\n[post] is colored in #2ecc71/white\n[workshop] is colored in #95a5a6/white\n[hw] is colored in #f39c12/white\n\n' --- Hyperlinks ---\n[spec] links to [[https://github.com/jcmx9/plantuml-renderer]]\n[Release tag] links to [[https://github.com/jcmx9/plantuml-renderer/releases]]\n@endgantt\n";
+const DEMO_SOURCE = "@startgantt name\ntitle Auth Refactor Sprint — Q2 2026\n\n' --- Project frame ---\nProject starts 2026-05-18\n\nsaturday are closed\nsunday are closed\n2026-05-25 is closed\n2026-06-22 to 2026-06-24 are closed\n2026-06-23 is open\n\n/' Block comment:\n   This example exercises the full subset of PlantUML Gantt syntax\n   supported by the renderer. Parallel streams converge at QA. '/\n\n-- Discovery --\n[Stakeholder workshop] as [workshop] lasts 2 days\n[Tech spec] as [spec] starts at [workshop]'s end and lasts 4 days\n[Vendor briefing] as [vend] starts 2026-05-21 and requires 1 week and 4 days\nnote bottom\nSpec review with architects.\nConfirm API contract before implementation starts.\nend note\n\n-- Implementation [2] --\n[API endpoints]    as [api]    starts at [spec]'s end - 2 days and lasts 21 days\n[Auth middleware]  as [middle] starts at [spec]'s end and lasts 5 days\n[Frontend wiring]  as [fe]     starts at [api]'s end and lasts 6 days\n[Migration script] as [mig]    starts at [api]'s start + 2 working days and lasts 4 days\n[Security audit]   as [sec]    starts at [middle]'s end + 1 working day and lasts 3 days\n[Hardening window] as [hw]     starts 2026-06-22 and ends 2026-06-26\n[Doc draft]        as [doc]    starts at [api]'s end and ends 2026-07-03\n\n' --- pauses on (task gets paused on specific date and/or weekday) ---\n[doc] pauses on 2026-06-25\n[doc] pauses on monday\n\n-- QA & Release --\n[QA sweep]     as [qa]     starts 1 working day after [fe]'s end and lasts 3 days\n[Bug buffer]   as [bugs]   starts at [qa]'s end and lasts 2 days then [Production deploy] lasts 1 days\n[Release tag]                happens at [Production deploy]'s end\n[Post-release monitoring] as [post] happens on 3 days after [Release tag]'s end\n\n-- Reference forms --\n' --- D+n relative Tagesnotation (Doku-Standard: D+0 = Project starts) ---\n[Spike T+0]    as [spike0]   starts D+0 and lasts 2 days\n[Spike T+10]   as [spike10]  starts D+10 and lasts 1 day\n[Wrap-up]      as [wrap]     ends D+50 and requires 2 days\n\n' --- ends DATE standalone und ends DATE + requires ---\n[Audit deadline] ends 2026-07-15\n[Compliance review] ends 2026-07-20 and requires 4 days\n\n' --- occurs from [M1] to [M2] (Task-Span zwischen Milestones) ---\n[Project lifespan] occurs from [Kick-off] to [Release tag]\n\n' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---\n[Parallel A] requires 3 days\n[Parallel A] starts 2026-06-15\n[Parallel B] starts 2026-06-25 and lasts 2 days\n[Parallel B] displays on same row as [Parallel A]\n[Side note] happens 2026-07-05\n[Side note] displays on same row as [Audit deadline]\n\n' --- Simplified task succession: then am Zeilenende ---\n[Phase one] requires 3 days then\n[Phase two] requires 2 days then\n[Phase three] requires 1 day\n\n' --- Backward constraints (starts N (working) days before) ---\n[Pre-flight check] starts 2 days before [workshop]'s start\n[Vendor handover] starts 3 working days before [spec]'s end and lasts 1 day\n[Mirror window] starts 1 day before [api]'s start and ends at [api]'s end\n\n' --- end-anchor: requires N and ends at [Y]'s end ---\n[Sync with api] requires 3 days and ends at [api]'s end\n\n' --- Milestones (absolute / pivot variants + backward) ---\n[Demo anchor] happens 2026-05-15\n[Kick-off]    happens 2026-05-18\n[QA gate]     happens at [qa]'s start\n[Bug-bash]    happens at [Production deploy]'s end + 2 days\n[Pre-kickoff] happens on 5 days before [Kick-off]'s start\n[Heads-up]    happens on 2 working days before [workshop]'s start\n\n' --- Visual dependency arrows (no date change) ---\n[workshop] -> [spec]\n[workshop] -> [vend]\n[spec] -> [api]\n[spec] -> [middle]\n[api] -> [fe]\n[api] -> [mig]\n[middle] -> [sec]\n[fe] -> [qa]\n[middle] -> [qa]\n[mig] -> [qa]\n[qa] -> [bugs]\n[bugs] -> [Production deploy]\n[fe] -> [hw]\n[hw] -> [Release tag]\n\n' --- Reference-Forms-Demos an Demo-Anchor hängen (soft arrows, kein Datums-Shift) ---\n[Demo anchor] -> [Kick-off]\n[Demo anchor] -> [spike0]\n[Demo anchor] -> [spike10]\n[Demo anchor] -> [wrap]\n[Demo anchor] -> [Audit deadline]\n[Demo anchor] -> [Compliance review]\n[Demo anchor] -> [Parallel A]\n[Demo anchor] -> [Parallel B]\n[Demo anchor] -> [Side note]\n\n' Suche links nach middle und wähle unter Fokus alle Vorgänger.\n' Drücke E, wähle links EA und klicke erst Spike T+0, dann Spike T+10 an.\n' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.\n' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.\n' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.\n' Druckvorschau im Standardlayout bei 100 % öffnen und Übersicht wählen.\n' Vergleiche beide A4-Seiten mit der einzelnen A3-Seite und den Abschnittsgrenzen.\n' Links unter Darstellung findest du Kennzahlen und Präsentieren.\n' Zoome mit Plus und Minus um die Mitte oder mit Strg und Mausrad am Zeiger.\n' Erledigt und Überfällig zählen nur Aufgaben mit Fortschrittsangabe.\n' --- Status modifiers ---\n[workshop] is 100% completed\n[spec] is 100% completed\n[api] is 60% completed\n[middle] is 40% completed\n[fe] is 20% completed\n[mig] is 50% completed\n\n' --- Highlights ---\n[Release tag] is colored in #c0392b/white\n[post] is colored in #2ecc71/white\n[workshop] is colored in #95a5a6/white\n[hw] is colored in #f39c12/white\n\n' --- Hyperlinks ---\n[spec] links to [[https://github.com/jcmx9/plantuml-renderer]]\n[Release tag] links to [[https://github.com/jcmx9/plantuml-renderer/releases]]\n@endgantt\n";
 
 let dirHandle = null;
 let currentFileHandle = null;
@@ -5250,6 +5275,10 @@ function editFeedback(message) {
   byId('edit-cancel').hidden = !first && !edge && !discard && !message;
   byId('edit-cancel').textContent = first || edge || discard ? 'Abbrechen' : 'OK';
   byId('edit-confirm-discard').hidden = !discard;
+  if (discard || edge) {
+    openSidebar();
+    byId('edit-feedback').scrollIntoView({block:'nearest'});
+  }
   byId('edit-changes').hidden = !dirty;
   byId('edit-kind').disabled = busy;
   byId('edit-undo').disabled = busy || !editor.undo.length;
@@ -5305,8 +5334,11 @@ function toggleEdit(discard = false) {
   if (discard && base != null && base !== state.rawText) processInput(base);
   else render();
   updateFileStatus();
-  if (entering) resetEdit();
-  else {
+  if (entering) {
+    openSidebar();
+    resetEdit();
+    byId('workspace-tools').scrollIntoView({block:'nearest'});
+  } else {
     byId('btn-edit').focus({preventScroll:true});
     if (byId('chk-autoreload').checked) pollCurrentFile();
   }
@@ -5686,8 +5718,12 @@ function initWorkspace() {
     }
     if (!presentation && state.parsed && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
-      byId('search').focus();
-      byId('search').select();
+      openSidebar();
+      const field = byId('search');
+      field.focus({preventScroll:true});
+      field.select();
+      // Erneutes Fokussieren allein scrollt ein schon aktives Feld nicht zurück.
+      field.scrollIntoView({block:'center'});
     }
   });
 }

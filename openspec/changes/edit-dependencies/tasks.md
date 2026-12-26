@@ -24,6 +24,7 @@ Alle Änderungen gehören auf `feat/dependency-editor`. Deutsche UI, keine exter
 
 ### Task 2: Interaktion und Dateiablauf
 
+- [x] Bearbeitung und Bestätigung in die linke Leiste verschieben. Einstieg mit E bei eingeklappter Leiste und Bedienung bei minimaler Breite in Chromium prüfen.
 - [x] Ergänzung auf Nutzerwunsch. Zeichenpfeile beim Verschieben optional einbeziehen und eine chronologische Anzeige pro Abschnitt testen.
 
 - [x] In `scripts/browser-test.js` die fehlende Bearbeitungsleiste und die drei Bedienabläufe im echten Chromium nachweisen.

@@ -27,7 +27,7 @@ Open `plantuml-renderer.html` in your browser to view [PlantUML Gantt plans](htt
 
 ### Edit dependencies and dates
 
-Press **E** or choose **Bearbeiten**. Select the relationship, click the predecessor, then the successor. **Shift+click** on the predecessor starts directly from the reading view. For keyboard access, use Tab followed by Enter or Space.
+Press **E** or choose **Bearbeiten** below the search field on the left. **E** also opens a collapsed sidebar. Use the sidebar to select a relationship and to review, undo or save changes. Click the predecessor in the chart, then the successor. **Shift+click** on the predecessor starts directly from the reading view. For keyboard access, use Tab followed by Enter or Space.
 
 | German label | Predecessor | Successor |
 |---|---|---|
@@ -45,11 +45,11 @@ Press **E** or choose **Bearbeiten**. Select the relationship, click the predece
 
 ### Search and navigation
 
-- **Ctrl+F** or **⌘F** searches display names, aliases, sections and optionally notes. Enter or ↓ advances, Shift+Enter or ↑ goes back. Search opens collapsed sections and reaches matches outside the current date range. **Esc** restores the previous view.
+- **Ctrl+F** or **⌘F** opens search on the left, even if the sidebar is collapsed. Search display names, aliases, sections and optionally notes. Matches and details of the selected item appear below the search field. Enter or ↓ advances, Shift+Enter or ↑ goes back. Search opens collapsed sections and reaches matches outside the current date range. **Esc** restores the previous view.
 - **Von** is the first day and **Bis** is the exclusive upper bound. You can set a range of up to 3,650 days. The day count below the zoom buttons shows how far each arrow moves. **Heute** centres the current day. **Gesamt** fits the entire project to the window.
 - **+**, **−** and **100 %** keep the day at the centre of the visible timeline in place. **Ctrl+wheel** zooms at the pointer. At an edge, reversing the zoom takes you back to your spot. The current scale appears below the buttons. 100% equals 14 pixels per day. Reloading the same file preserves zoom and collapsed sections.
 - **Tab** visits sections, tasks, milestones and links. Enter or Space toggles a section or selects a task. Click to pin a highlight and click again or press Esc to release it.
-- Under **Darstellung** in the sidebar, the **Große Schrift** layout increases text size and keeps the controls visible. **Präsentieren** hides the sidebar and diagnostics and enters full screen when available. Choose **Präsentation beenden** or press Esc to restore the previous view.
+- Under **Darstellung** in the sidebar, the **Große Schrift** layout increases text size and keeps the controls visible. **Präsentieren** hides the sidebar and diagnostics and enters full screen when available. Choose **Präsentation beenden** below the chart or press Esc to restore the previous view.
 
 ### Assessing dates
 
