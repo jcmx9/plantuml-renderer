@@ -110,7 +110,7 @@ end note
 [Demo anchor] -> [Parallel B]
 [Demo anchor] -> [Side note]
 
-' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.
+' Suche links nach middle und wähle unter Fokus alle Vorgänger.
 ' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
 ' Druckvorschau im Standardlayout bei 100 % öffnen und Übersicht wählen.
 ' Vergleiche beide A4-Seiten mit der einzelnen A3-Seite und den Abschnittsgrenzen.

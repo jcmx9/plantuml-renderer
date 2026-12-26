@@ -17,9 +17,9 @@ Die Reihenfolge folgt der täglichen Arbeit mit einem Plan. Zuerst muss die Quel
 | ID | Ergebnis | Abnahme | Aufwand |
 |---|---|---|---|
 | 11 | Einzeldatei, Drag & Drop, Beispiel und letzter Zugriff | Die Oberfläche zeigt, ob die Datei überwacht wird. Die Demo funktioniert offline. | Klein |
-| 03 | Aufgaben, Alias, Meilenstein, Abschnitt und optional Notizen suchen | Treffer außerhalb des Fensters oder in eingeklappten Abschnitten sind erreichbar. Escape stellt die vorherige Ansicht wieder her. | Mittel |
+| 03 | Links nach Aufgaben, Aliasen, Meilensteinen, Abschnitten und optional in Notizen suchen | Strg+F oder ⌘F öffnet die Suche. Treffer und Details bleiben neben dem Plan. Auch Ziele außerhalb des Fensters und in eingeklappten Abschnitten sind erreichbar. Escape stellt die vorherige Ansicht wieder her. | Mittel |
 | 09 | Heute, Blättern, Zoom und Gesamt | Der Zoom hält den Tag in der sichtbaren Mitte oder am Mauszeiger. Blättern behält die Tageszahl über Zeitumstellungen und Jahreswechsel. | Klein |
-| 07 | Präsentation links unter Darstellung | Große Schrift, reduzierte Steuerung, Vollbild falls möglich und Rückkehr zur vorherigen Ansicht. | Klein |
+| 07 | Präsentation links unter Darstellung | Die Zeitachse beginnt oben. Hinweise und Präsentationssteuerung stehen unter dem Plan. Große Schrift, Vollbild falls möglich und Rückkehr zur vorherigen Ansicht. | Klein |
 | T2 | Per Tastatur durch den Plan gehen | Jedes interaktive Ziel ist einmal erreichbar. Nach Neuzeichnen bleibt der Fokus auf dem passenden Element. | Mittel |
 
 ## 3 · Terminfolgen verstehen

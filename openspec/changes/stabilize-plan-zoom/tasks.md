@@ -23,6 +23,7 @@ Zeitfenster, feststehende Bereiche, wechselnde Kopfzeilen, Scrollgrenzen, schmal
 
 - [x] In der Browserprüfung die Position der Funktionen in App und Kopie absichern.
 - [x] Anzeigeoptionen links zusammenfassen, Kennzahlen bedienbar halten und das Layout für große Schrift klar benennen.
+- [x] Die Position der Zeitachse bei Suche, Auswahl, Warnung und Präsentation prüfen. Suche und Treffer links sowie Präsentationssteuerung und Hinweise unten einsetzen. Beide Suchkürzel bei eingeklappter Leiste, die minimale Breite und interaktive HTML-Kopien prüfen.
 
 ### Task 3: Abnahme
 
