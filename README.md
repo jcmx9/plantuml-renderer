@@ -1,56 +1,58 @@
 # PlantUML Gantt Renderer
 
-> Aktuelle Version: **v26.10.2** (2026-10-26) · English version: [README.en.md](README.en.md)
+> Aktuelle Version: **v26.12.1** (2026-12-21) · English version: [README.en.md](README.en.md)
 
-Single-File-Webanwendung, die eine Teilmenge der **PlantUML-Gantt-Syntax** im Browser nativ rendert — ohne PlantUML-Server, ohne Java, ohne Backend. Live-Reload beim Editieren der `.puml`-Datei, kritischer-Pfad-Highlighting, klappbare Sections, reproduzierbarer Export, A4-Druck.
+Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram) als interaktive SVG-Grafik. Öffne `plantuml-renderer.html` lokal im Browser. Die Anwendung liest und verarbeitet Projekte auf deinem Gerät. Sie benötigt weder Java noch einen PlantUML-Server. Du bearbeitest die `.puml`-Datei weiterhin in deinem Editor.
 
-```
-plantuml-renderer.html   ← die einzige Datei
-```
+[Beispielplan](example.puml) · [Produkt-Roadmap](openspec/roadmap.md) · [Umsetzung und Prüfungen](openspec/changes/plan-renderer-roadmap/tasks.md)
+
+![Projektübersicht mit ausgewählter Aufgabe und ihren Abhängigkeiten](screenshot.png)
 
 ## Features
 
-### Render-Engine
+### Pläne öffnen und prüfen
 
-- **Vollständig client-seitig:** PlantUML-Gantt-Subset wird direkt im Browser geparst und als SVG gerendert.
-- **Live-Reload:** Polling der gewählten `.puml`-Datei alle 1 s; bei Änderung sofortiges Re-Rendering.
-- **Robustes Live-Parsen:** pro-Zeile-toleranter Parser mit Heuristiken (Eckklammer-Imbalance, verdächtiges Datum, Keyword ohne Muster). Dummy-Tasks bei Syntaxfehlern verhindern, dass Nachfolger an den Projektanfang zurückspringen. Letzter erfolgreich gerenderter Stand bleibt bei Fehlern sichtbar.
-- **Strukturiertes Warn-Banner** mit Zeilennummern pro Fehler. Plus Lint-Warnungen: **isolierte Items** (kein Vorgänger, kein Nachfolger, keine Abhängigkeit) und **Plan-Konflikte** (Vorgänger endet nach Nachfolger-Start, bei FS-Beziehungen).
-- **Source-Preview** im Panel mit rot markierten Fehlerzeilen, automatisch eingeblendet bei Problemen.
+- **Datei öffnen** lädt einen Plan. Du kannst auch eine einzelne `.puml`-Datei ins Fenster ziehen oder über **Ordner wählen** zwischen Dateien wechseln. **Beispiel ansehen** funktioniert offline.
+- **Auto-Reload** prüft bei aktivem Lesezugriff jede Sekunde, ob sich die Datei geändert hat. Bei einer **Momentaufnahme** lädst du Änderungen durch erneutes Öffnen. **Zuletzt** öffnet die letzte verknüpfte Datei nach Freigabe.
+- **Diagnose** trennt Fehler, Terminkonflikte und Hinweise. Klicke einen Eintrag an, um die Originalzeile und die betroffene Aufgabe zu sehen. Bei unvollständigen Eingaben bleiben auflösbare Teile sichtbar. Das Schließen des Banners blendet auch die Fehlermarkierungen bis zum nächsten Laden aus.
+- Bei einem schweren Fehler bleibt die letzte Grafik stehen. Die Ausgabe ist gesperrt, bis Quelle und Grafik wieder zusammenpassen.
 
 ### Visualisierung
 
-- **Kritischer Pfad** (CPM, Slack=0) per Toggle: rote Outline um kritische Bars/Milestones, rote Kanten auf den Pfeilen entlang der Kette. Manuelle Bar-Farben bleiben unangetastet (Outline-Frame außerhalb des Balkens). Backward-Pass ist **Lag-aware** (Offsets in `+ N days` propagieren Slack korrekt) und unterscheidet **hard edges** (`afterTask`, verschieben den Nachfolger) von **soft edges** (`->`-Pfeile, nur logische Reihenfolge). SS-Beziehungen (`at [Y]'s start + N`) werden korrekt als Parallel-Beziehung behandelt. Pro zusammenhängender Abhängigkeitskomponente wird nur die längste (slack-freie) Kette markiert — kürzere Seitenketten und isolierte Tasks mit spätem Enddatum bleiben unmarkiert.
-- **Zeitachse adaptiv:** Year / Quarter / Month / KW / Datum / Projekttag / Wochentag je nach Zoomstufe. Das Year-Label wird bei breiten Year-Ticks alle ~500 px wiederholt, damit es bei horizontalem Scrollen immer ablesbar bleibt.
-- **100%-Zoom-Button:** setzt die Skala einmalig auf `BAR_H` px/Tag (= 14) — konstanter Wert, unabhängig von Datums-Filter oder Browser-Breite. Für reproduzierbaren Export: gleiche `.puml` + gleicher Datums-Filter + 100%-Zoom → identischer Output.
-- **Sticky-Header & Sticky-Label-Spalte** beim Scrollen.
-- **Dynamische Label-Spalte:** automatische Breite zwischen 200–500 px je nach längstem Task-Namen.
-- **Heute-Linie**, **Wochenend-/Feiertags-Shading**, **Progress-Overlay** (`is N% completed`), **Custom-Farben** (`is colored in #hex/TextColor`).
-- **Sections einklappbar:** Klick auf Section-Header oder Buttons "Alle einklappen" / "Alle ausklappen".
-- **Notizen** in der rechten Notiz-Spalte. Mehrzeilig via `note bottom` + `end note`-Block, hängt automatisch am vorhergehenden Task/Milestone.
-- **Projektanfang implizit:** Wenn `Project starts` in der `.puml` fehlt, leitet der Renderer den Anfang aus dem frühesten Task/Milestone ab → `T+N`-Skala funktioniert auch ohne explizite Direktive.
+- **Standard, Kompakt, Große Schrift, Druck und Hoher Kontrast** ändern Schrift, Zeilenhöhen und Farben. Individuelle Farben aus dem Plan bleiben erhalten.
+- Die **Zeitachse** passt sich dem Zoom an. Sie zeigt je nach Maßstab Jahre, Quartale, Monate, Kalenderwochen, Tage, Projekttage oder Wochentage. Kopf und linke Spalte bleiben beim Scrollen sichtbar.
+- Schattierungen zeigen arbeitsfreie Tage, eine Linie markiert heute. Notizen erscheinen rechts als Vorschau. Die vollständige Notiz steht im Tooltip, auch bei ausgeblendeter Notizspalte.
+- **Abhängigkeiten** lassen sich mit geraden oder abgerundeten Verbindungen anzeigen. Die Linien weichen Balken, Rauten und Außenbeschriftungen nach Möglichkeit aus.
 
-### Bedienung
+### Suchen und navigieren
 
-- **Datums-Filter** (Von / Bis) als manuelle Override; "Auto" resettet auf autoWindow + skaliert auf Browser-Breite (sticky, neu fitten bei Panel-Collapse, Splitter-Drag, Window-Resize).
-- **Zoom** per Buttons (+/−) oder Strg+Mausrad (Cursor-fokussiert).
-- **Tooltips** auf Bars/Milestones/Notes (XSS-sicher via DOM-API). Bei Tasks: Start, Ende, Dauer (Tage/Wochen), Fortschritt (`is N% completed > 0`), direkte Vorgänger und Nachfolger (mit Anzeige-Labels aus `[Display] as [alias]`). Bei Milestones: Datum + Vorgänger/Nachfolger. Notiz-Text erscheint auch dann im Hover-Tooltip, wenn der „Notizen anzeigen"-Toggle aus ist.
-- **Interaktives Hervorheben:** Hover über eine Bar/Milestone hebt alle ein- und abgehenden Abhängigkeitspfeile hervor (Amber); Hover über einen Pfeil hebt die Linie hervor (Türkis). Ein Klick friert die Auswahl ein (**Pin-Modus**) — der Tooltip ist dann unterdrückt; ein zweiter Klick oder `ESC` löst den Pin wieder.
-- **Tastatur:** Section-Header und Bars/Milestones sind per `Tab` erreichbar — `Enter`/`Leertaste` klappt eine Section ein/aus, Fokus auf eine Bar/Milestone zeigt denselben Tooltip wie Hover. Abhängigkeitspfeile bleiben maus-only.
-- **Toggles:** Meilensteine, Notizen, Abhängigkeiten, Kritischer Pfad, Auto-Reload.
-- **Ansicht-Buttons:** `100%` (fixer Zoom auf 14 px/Tag, für reproduzierbaren Export) und `Auto` (sticky Resize-Fit + Datums-Fenster auf alle Tasks).
+- **Strg+F** oder **⌘F** öffnet die Suche links, auch bei eingeklappter Seitenleiste. Suche nach Anzeigenamen, Aliasen, Abschnitten und optional in Notizen. Unter dem Suchfeld stehen die Treffer und die Details zur Auswahl. Eingabe oder ↓ springt vor, Umschalt+Eingabe oder ↑ zurück. Die Suche öffnet eingeklappte Abschnitte und erreicht Ziele außerhalb des aktuellen Zeitfensters. **Esc** stellt die vorige Ansicht wieder her.
+- **Von** ist der erste Tag, **Bis** die exklusive obere Grenze. Du kannst bis zu 3.650 Tage einstellen. Die Tageszahl unter den Zoomknöpfen zeigt die Schrittweite. Mit den Pfeilen blätterst du um diesen Zeitraum. **Heute** zentriert den aktuellen Tag. **Gesamt** passt das ganze Projekt an die Fensterbreite an.
+- **+**, **−** und **100 %** halten den Tag in der Mitte der sichtbaren Zeitachse. **Strg+Mausrad** zoomt am Mauszeiger. Am Rand kannst du direkt zurückzoomen, um deine Stelle wiederzufinden. Unter den Tasten steht der aktuelle Maßstab. 100 % entsprechen 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
+- **Tab** erreicht Abschnitte, Aufgaben, Meilensteine und Links. Eingabe oder Leertaste klappt einen Abschnitt um oder wählt eine Aufgabe aus. Ein Klick fixiert die Hervorhebung, ein zweiter Klick oder Esc hebt sie auf.
+- Links unter **Darstellung** vergrößert das Layout **Große Schrift** die Ansicht mit allen Bedienelementen. **Präsentieren** blendet Seitenleiste und Diagnose aus und wechselt nach Möglichkeit ins Vollbild. Mit **Präsentation beenden** unter dem Plan oder Esc kehrst du zur vorherigen Ansicht zurück.
 
-### Export
+### Termine beurteilen
 
-- **SVG** (vektoriell, beliebig nachbearbeitbar).
-- **PNG** (4× Supersampling).
-- **PDF / Drucken A4 Quer** (mit eingebetteter Source-Sans-3 für schriftgenauen Druck).
-- **HTML** — eigenständige, interaktive Datei mit fest eingebettetem Diagramm für die Weitergabe ohne Ordnerzugriff (kein PlantUML-Server, kein Backend nötig). Ordner-/Dateiauswahl, Neu laden, Auto-Reload und der Export-HTML-Button selbst sind darin ausgeblendet (Re-Export eines bereits statischen Exports ergibt keinen Sinn); SVG/PNG/PDF-Export, Zoom, Datums-Filter und Toggles bleiben nutzbar und übernehmen den Stand zum Export-Zeitpunkt. Ein Hinweistext markiert die Datei als statischen Snapshot.
+- Unter **Darstellung → Kennzahlen** kannst du den Plan mit einem Klick auf eine Zahl filtern. Die Liste zeigt bis zu drei kommende Meilensteine. Als überfällig gelten nur Aufgaben mit verstrichenem Endtag und ausdrücklich angegebenem Fortschritt unter 100 %. Ohne Fortschrittsangabe bleibt der Status unbekannt.
+- Wähle eine Aufgabe und unter **Fokus** direkte Nachbarn, alle Vorgänger, alle Nachfolger oder beide Ketten. Durchgezogene Linien zeigen zeitliche Beziehungen, gestrichelte rein visuelle Pfeile. Die Zeilen bleiben an ihrem Platz.
+- **Kritischer Pfad (BETA)** markiert kritische Aufgaben rot und knappen positiven Puffer orange gestrichelt. Die Schwelle ist einstellbar. Details zeigen Gesamtpuffer, späteste Termine und bestimmende Nachfolger.
+- Die Berechnung verwendet Kalendertage, bestehende Dauern und Abstände bis zum Ende der jeweiligen zusammenhängenden Teilkette. Sie plant Pausen, arbeitsfreie Tage und Fixtermine bei einer Verschiebung nicht neu. Fehlt eine belastbare Ende-Start-Kette, zeigt der Renderer keinen Zahlenwert.
 
-### Persistenz
+### Weitergeben und drucken
 
-- IndexedDB cached den zuletzt gewählten Ordner-Handle (kein Re-Picken nach Reload) und die eingebettete Druck-Font.
-- **Keine eingebaute Versionierung** — siehe [Versionierung](#versionierung).
+| Ausgabe | Enthaltene Informationen |
+|---|---|
+| **HTML mit Bedienung** | Suche, Zoom, Schalter und erneuter interaktiver Export bleiben in der Kopie verfügbar. Sie enthält die **vollständige Quelle** mit Kommentaren, Links und ausgeblendeten Notizen. Dateiliste und Ordnerzugriff bleiben lokal. |
+| **SVG** | Die Grafik der aktuellen Ansicht mit sichtbaren Namen, Notizvorschauen und Hervorhebungen. Quelltext, Linkziele, Dateiliste, ausgeblendete Notizen und Tooltip-Metadaten entfallen. |
+| **PNG** | Dieselbe Grafik als Bild, bis zu vierfach aufgelöst. Große Pläne werden auf ein für die Bildausgabe geeignetes Maß verkleinert. |
+| **Druckvorschau · A4 / PDF** | Querformat auf einer Seite oder automatisch aufgeteilt. Wähle Mindestschrift, Titel, Zeitraum und Seitenzahlen. Jede Seite wiederholt Zeitachse und Zeilennamen. Bis zu 80 Seiten sind möglich. |
+
+Prüfe vor der Weitergabe, ob die sichtbaren Beschriftungen und Notizen für die Empfänger bestimmt sind. Für den PDF-Export im Druckdialog **Als PDF speichern** wählen.
+
+### Lokale Einstellungen
+
+Der Browser merkt sich nach Möglichkeit Verzeichnis- und Dateizugriff, Layout, Schalter und Puffergrenze. Zeitfenster, Zoom und eingeklappte Abschnitte werden nach Dateiname gespeichert. Bei blockiertem Speicher kannst du weiterarbeiten. Interaktive Kopien laden ihre Ansicht aus der Datei. Die optionale Schrift Source Sans 3 stammt von Google Fonts. Offline nutzt die Anwendung eine Systemschrift.
 
 ---
 
@@ -98,7 +100,7 @@ curl -fLO https://github.com/jcmx9/plantuml-renderer/releases/latest/download/pl
 Invoke-WebRequest https://github.com/jcmx9/plantuml-renderer/releases/latest/download/plantuml-renderer.html -OutFile plantuml-renderer.html
 ```
 
-> **Achtung:** Nicht die GitHub-Ansicht der Datei (`github.com/…/blob/main/plantuml-renderer.html`) per „Seite speichern unter" sichern — das speichert die GitHub-Webseite (mehrere MB, voller `<link rel="dns-prefetch">`/`modulepreload`-Elemente) statt des Renderers. Lokal geöffnet lädt sie massenhaft GitHub-Ressourcen nach und endet in *„Whoa there! You have triggered an abuse detection mechanism."* Die echte Datei ist ca. 160 KB groß und beginnt mit `<!DOCTYPE html>` / `<html lang="de">`.
+> **Achtung:** Nicht die GitHub-Ansicht der Datei (`github.com/…/blob/main/plantuml-renderer.html`) per „Seite speichern unter" sichern — das speichert die GitHub-Webseite (mehrere MB, voller `<link rel="dns-prefetch">`/`modulepreload`-Elemente) statt des Renderers. Lokal geöffnet lädt sie massenhaft GitHub-Ressourcen nach und endet in *„Whoa there! You have triggered an abuse detection mechanism."* Die echte Datei beginnt mit `<!DOCTYPE html>` / `<html lang="de">`.
 
 ---
 
@@ -110,12 +112,12 @@ xdg-open plantuml-renderer.html  # Linux
 start plantuml-renderer.html     # Windows
 ```
 
-Funktioniert mit Einschränkung: die File-System-Access-API (`showDirectoryPicker`) kann je nach Browser-Version per `file://`-Aufruf blockiert sein.
+Falls der Browser den direkten Dateizugriff einschränkt, öffne eine Momentaufnahme oder nutze den lokalen Server.
 
 ### Variante 2: Lokaler Python-Webserver (empfohlen)
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Dann im Browser öffnen:
@@ -124,20 +126,14 @@ Dann im Browser öffnen:
 http://localhost:8000/plantuml-renderer.html
 ```
 
-Vorteile:
-
-- File-System-Access-API funktioniert zuverlässig.
-- Source-Sans-3-Font lädt sauber von Google Fonts.
-- IndexedDB-Origin ist stabil (`http://localhost:8000`) — Persistenz bleibt zwischen Sessions.
-
-**Browser-Anforderung:** Chromium-basiert (Chrome ≥ 86, Edge, Brave, Arc, Vivaldi). **Safari & Firefox** unterstützen `showDirectoryPicker` nicht — Ordner-Watch funktioniert dort nicht.
+Für Ordnerzugriff und automatische Aktualisierung empfehlen wir einen aktuellen Chromium-Browser. Die Oberfläche zeigt den verfügbaren Zugriffsmodus an.
 
 ### Erste Schritte
 
-1. Browser öffnen, App laden.
-2. **"Ordner wählen"** klicken → Verzeichnis mit `.puml`-Dateien auswählen.
-3. Datei aus dem Dropdown wählen.
-4. Im Editor (z. B. VSCodium, VSCode, Vim) die `.puml`-Datei editieren und speichern → App rendert binnen 1 s neu.
+1. Klicke **Beispiel ansehen** und suche nach `middle`.
+2. Wähle **Alle Vorgänger** unter **Fokus** und verfolge die Abhängigkeiten. Esc stellt die vorige Ansicht wieder her.
+3. Öffne eine eigene Datei oder wähle einen Ordner. Prüfe, ob **Auto-Reload aktiv** angezeigt wird.
+4. Bearbeite die Datei im Editor und speichere sie. Bei einer Momentaufnahme öffnest du die Datei erneut.
 
 ---
 
@@ -346,7 +342,7 @@ Diese Tabelle zeigt **alle Konstrukte, die der Renderer unterstützt**. Alles, w
 
 - **Source-Order zählt.** Tasks erscheinen in der Reihenfolge, in der sie geschrieben werden. Sections gruppieren visuell, ändern aber keine Datums-Logik.
 - **Aliasse für lange Namen:** `[Implementierung der Auth-Komponente] as [auth] starts …` macht spätere Referenzen kurz.
-- **Implizit-temporal:** Tasks ohne `afterTask` aber mit absolutem Datum werden im **kritischen Pfad** automatisch dem in der Source-Ordnung letzten Vorgänger angehängt, dessen `end ≤ start` ist. So bleibt der CP auch bei Datums-Tasks aussagekräftig.
+- **Zeitliche Abhängigkeiten** steuern den Plan. Ein visueller Pfeil allein verschiebt keine Termine.
 
 ---
 
@@ -365,9 +361,11 @@ Diese Trennung "Renderer = View, Git = Verwalter" hält den Renderer schlank und
 
 ## Beispiel-Datei
 
+[Lichterfest am See](examples/lichterfest.puml) zeigt die Vorbereitung eines Festivals mit 12 Aufgaben und 4 Meilensteinen. Öffne den Plan und wähle **HTML mit Bedienung**, um eine interaktive Kopie weiterzugeben.
+
 Im Repo liegt [`example.puml`](example.puml) — ein vollständiges Sprint-Beispiel mit parallelen Streams, das praktisch jede unterstützte Syntax-Form einmal zeigt: Section + Subsection, Alias-Form, absolute und relative Task-Constraints, mehrere Milestone-Varianten, `then`-Form, `->`-Pfeile, `is N% completed` / `is colored in #hex/textColor`-Modifier, Code- und Block-Kommentare sowie eine mehrzeilige `note bottom`-Notiz.
 
-Lade die Datei im Renderer, aktiviere „Kritischen Pfad hervorheben" → die längste Pfadkette (Discovery → QA → Release) ist rot umrandet, die parallelen Streams (Auth-Middleware, Migration) bleiben unmarkiert.
+Öffne **Beispiel ansehen** und aktiviere **Kritischer Pfad**. Wähle anschließend **QA sweep**, um den Puffer für diese Aufgabe und den bestimmenden Nachfolger zu sehen.
 
 ---
 
@@ -377,21 +375,22 @@ Jeder Pull Request auf `main` durchläuft die CI (`.github/workflows/ci.yml`). L
 
 ```bash
 node scripts/smoke-test.js          # JS-Syntax, Parser, kritischer Pfad, Datums-Semantik, example.puml
+node scripts/browser-test.js        # Chromium, lokale Dateien, Bedienung und Ausgabe
 shellcheck scripts/*.sh             # Shell-Skripte
 scripts/check-consistency.sh        # Version an allen Stellen gleich, README-Parität
 ```
+
+Der Browsertest verwendet Chrome mit einem temporären Profil. Mit `CHROME` lässt sich ein anderer Chromium-Pfad angeben. `node scripts/browser-test.js --screenshots` speichert zusätzlich Ansichten und ein Test-PDF im temporären Verzeichnis.
 
 ---
 
 ## Browser-Kompatibilität
 
-| Browser               | Status           | Anmerkung                                          |
-| --------------------- | ---------------- | -------------------------------------------------- |
-| Chrome ≥ 86           | ✅ vollständig   | empfohlen                                          |
-| Edge (Chromium)       | ✅ vollständig   |                                                    |
-| Brave / Arc / Vivaldi | ✅ vollständig   |                                                    |
-| Firefox               | ⚠️ eingeschränkt | kein `showDirectoryPicker`, manueller Reload nötig |
-| Safari                | ⚠️ eingeschränkt | wie Firefox                                        |
+| Zugriff im Browser | Arbeitsweise |
+|---|---|
+| Datei- und Ordnerauswahl mit Lesezugriff | Einzeldatei oder Ordner, Auto-Reload und erneuter Zugriff nach Freigabe |
+| Dateiauswahl ohne dauerhaften Zugriff | Momentaufnahme über Dateiauswahl oder Drag & Drop, Änderungen durch erneutes Öffnen laden |
+| Ohne Projektdatei | Offline-Beispiel und zuvor exportierte Dateien öffnen |
 
 ---
 

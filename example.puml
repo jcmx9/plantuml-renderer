@@ -110,6 +110,11 @@ end note
 [Demo anchor] -> [Parallel B]
 [Demo anchor] -> [Side note]
 
+' Suche links nach middle und wähle unter Fokus alle Vorgänger.
+' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
+' Links unter Darstellung findest du Kennzahlen und Präsentieren.
+' Zoome mit Plus und Minus um die Mitte oder mit Strg und Mausrad am Zeiger.
+' Erledigt und Überfällig zählen nur Aufgaben mit Fortschrittsangabe.
 ' --- Status modifiers ---
 [workshop] is 100% completed
 [spec] is 100% completed
