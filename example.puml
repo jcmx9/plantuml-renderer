@@ -56,7 +56,8 @@ end note
 [Project lifespan] occurs from [Kick-off] to [Release tag]
 
 ' --- displays on same row as (Tasks/Milestones auf gleiche Y-Zeile) ---
-[Parallel A] starts 2026-06-15 and lasts 3 days
+[Parallel A] requires 3 days
+[Parallel A] starts 2026-06-15
 [Parallel B] starts 2026-06-25 and lasts 2 days
 [Parallel B] displays on same row as [Parallel A]
 [Side note] happens 2026-07-05
@@ -110,6 +111,16 @@ end note
 [Demo anchor] -> [Parallel B]
 [Demo anchor] -> [Side note]
 
+' Suche links nach middle und wähle unter Fokus alle Vorgänger.
+' Drücke E, wähle links EA und klicke erst Spike T+0, dann Spike T+10 an.
+' Für die Vorschau Stakeholder workshop um einen Tag nach rechts ziehen.
+' Chronologisch sortieren ordnet die Anzeige innerhalb der Abschnitte.
+' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
+' Druckvorschau im Standardlayout bei 100 % öffnen und Übersicht wählen.
+' Vergleiche beide A4-Seiten mit der einzelnen A3-Seite und den Abschnittsgrenzen.
+' Links unter Darstellung findest du Kennzahlen und Präsentieren.
+' Zoome mit Plus und Minus um die Mitte oder mit Strg und Mausrad am Zeiger.
+' Erledigt und Überfällig zählen nur Aufgaben mit Fortschrittsangabe.
 ' --- Status modifiers ---
 [workshop] is 100% completed
 [spec] is 100% completed
