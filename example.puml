@@ -110,7 +110,7 @@ end note
 [Demo anchor] -> [Parallel B]
 [Demo anchor] -> [Side note]
 
-' Ansicht testen: Suche nach middle, dann Fokus auf alle Vorgänger.
+' Suche links nach middle und wähle unter Fokus alle Vorgänger.
 ' HTML mit Bedienung behält Suche und Zoom auch beim erneuten Export.
 ' Links unter Darstellung findest du Kennzahlen und Präsentieren.
 ' Zoome mit Plus und Minus um die Mitte oder mit Strg und Mausrad am Zeiger.

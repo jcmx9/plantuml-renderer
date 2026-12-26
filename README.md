@@ -26,11 +26,11 @@ Der Renderer zeigt [PlantUML-Gantt-Pläne](https://plantuml.com/de/gantt-diagram
 
 ### Suchen und navigieren
 
-- **Strg+F** oder **⌘F** sucht nach Anzeigenamen, Aliasen, Abschnitten und optional in Notizen. Eingabe oder ↓ springt vor, Umschalt+Eingabe oder ↑ zurück. Die Suche öffnet eingeklappte Abschnitte und erreicht Ziele außerhalb des aktuellen Zeitfensters. **Esc** stellt die vorige Ansicht wieder her.
+- **Strg+F** oder **⌘F** öffnet die Suche links, auch bei eingeklappter Seitenleiste. Suche nach Anzeigenamen, Aliasen, Abschnitten und optional in Notizen. Unter dem Suchfeld stehen die Treffer und die Details zur Auswahl. Eingabe oder ↓ springt vor, Umschalt+Eingabe oder ↑ zurück. Die Suche öffnet eingeklappte Abschnitte und erreicht Ziele außerhalb des aktuellen Zeitfensters. **Esc** stellt die vorige Ansicht wieder her.
 - **Von** ist der erste Tag, **Bis** die exklusive obere Grenze. Du kannst bis zu 3.650 Tage einstellen. Die Tageszahl unter den Zoomknöpfen zeigt die Schrittweite. Mit den Pfeilen blätterst du um diesen Zeitraum. **Heute** zentriert den aktuellen Tag. **Gesamt** passt das ganze Projekt an die Fensterbreite an.
 - **+**, **−** und **100 %** halten den Tag in der Mitte der sichtbaren Zeitachse. **Strg+Mausrad** zoomt am Mauszeiger. Am Rand kannst du direkt zurückzoomen, um deine Stelle wiederzufinden. Unter den Tasten steht der aktuelle Maßstab. 100 % entsprechen 14 Pixeln pro Tag. Beim Neuladen derselben Datei bleiben Zoom und eingeklappte Abschnitte erhalten.
 - **Tab** erreicht Abschnitte, Aufgaben, Meilensteine und Links. Eingabe oder Leertaste klappt einen Abschnitt um oder wählt eine Aufgabe aus. Ein Klick fixiert die Hervorhebung, ein zweiter Klick oder Esc hebt sie auf.
-- Links unter **Darstellung** vergrößert das Layout **Große Schrift** die Ansicht mit allen Bedienelementen. **Präsentieren** blendet Seitenleiste und Diagnose aus und wechselt nach Möglichkeit ins Vollbild. **Präsentation beenden** oder Esc stellt die vorige Ansicht wieder her.
+- Links unter **Darstellung** vergrößert das Layout **Große Schrift** die Ansicht mit allen Bedienelementen. **Präsentieren** blendet Seitenleiste und Diagnose aus und wechselt nach Möglichkeit ins Vollbild. Mit **Präsentation beenden** unter dem Plan oder Esc kehrst du zur vorherigen Ansicht zurück.
 
 ### Termine beurteilen
 
