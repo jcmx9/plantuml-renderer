@@ -6,6 +6,8 @@
 !README.md
 !README.en.md
 !example.puml
+!examples/
+!examples/lichterfest.puml
 !screenshot.png
 !.gitignore
 !scripts/
@@ -14,3 +16,8 @@
 !.github/
 !.github/workflows/
 !.github/workflows/*.yml
+!openspec/
+!openspec/config.yaml
+!openspec/**/
+!openspec/**/*.md
+!openspec/changes/*/.openspec.yaml

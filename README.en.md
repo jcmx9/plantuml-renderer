@@ -1,51 +1,75 @@
 # PlantUML Gantt Renderer
 
-> Current version: **v26.10.2** (2026-10-26) · German version: [README.md](README.md)
+> Current version: **v26.12.3** (2026-12-23) · German version: [README.md](README.md)
 
-Single-file web application that renders a subset of **PlantUML Gantt syntax** natively in the browser — no PlantUML server, no Java, no backend. Live-reload while editing the `.puml` source, critical-path highlighting, collapsible sections, reproducible export, A4 print.
+This single file renders [PlantUML Gantt plans](https://plantuml.com/de/gantt-diagram) as interactive SVGs. Open `plantuml-renderer.html` in your browser. The app reads and processes projects on your device. It needs no Java or PlantUML server. Keep editing the `.puml` file in your usual editor.
 
-```
-plantuml-renderer.html   ← the only file
-```
+[Example plan](example.puml) · [Product roadmap](openspec/roadmap.md) · [Implementation and checks](openspec/changes/plan-renderer-roadmap/tasks.md)
+
+![Project overview with a selected task and its dependencies](screenshot.png)
 
 ## Features
 
-### Render engine
-- **Fully client-side:** the supported PlantUML Gantt subset is parsed and rendered to SVG directly in the browser.
-- **Live-reload:** polls the selected `.puml` file every 1 s and re-renders on change.
-- **Robust live parsing:** per-line tolerant parser with heuristics (bracket imbalance, suspicious dates, keyword without pattern). Dummy tasks on syntax errors prevent dependent tasks from jumping back to the project start. The last successfully rendered state stays visible when errors occur.
-- **Structured warning banner** with line numbers per issue. Plus lint warnings: **isolated items** (no predecessor, no successor, no dependency) and **plan conflicts** (predecessor ends after successor starts, for FS relationships).
-- **Source preview** panel highlights faulty lines in red, opens automatically on problems.
+### Opening and checking plans
+
+- **Datei öffnen** opens a plan. You can also drop a single `.puml` file onto the window or use **Ordner wählen** to switch between files. **Beispiel ansehen** opens the offline demo.
+- **Auto-Reload** checks for changes every second while the browser has a live file handle. Reopen a **Momentaufnahme** (snapshot) to see changes. **Zuletzt** reopens the most recent linked file with your permission.
+- **Diagnostics** separate errors, schedule conflicts and hints. Click an entry to see the original source line and the affected task. The renderer shows the parts of an incomplete plan it can resolve. Dismissing the banner hides the markers until the next load.
+- If processing fails, the last chart stays visible. Export remains disabled until the source and chart match again.
 
 ### Visualisation
-- **Critical path** (CPM, slack = 0) toggle: red outline around critical bars/milestones, red dependency arrows along the chain. Custom bar colours stay untouched (the outline frame is drawn outside the bar). The backward pass is **lag-aware** (`+ N days` offsets propagate slack correctly) and distinguishes **hard edges** (`afterTask`, predecessor's shift propagates) from **soft edges** (`->` arrows, logical ordering only). SS-relationships (`at [Y]'s start + N`) are treated correctly as parallel. Within each connected dependency component only the longest (slack-free) chain is marked — shorter side chains and isolated tasks with a late end date stay unmarked.
-- **Adaptive time scale:** Year / Quarter / Month / ISO week / Date / Project day / Day-of-week depending on zoom. The year label is repeated every ~500 px so it remains readable while scrolling horizontally.
-- **100 % zoom button:** sets the scale to `BAR_H` px/day (= 14) once — a constant value, independent of the date filter or browser width. For reproducible export: same `.puml` + same date filter + 100 % zoom → identical output.
-- **Sticky header & label column** during scroll.
-- **Dynamic label column:** width adapts between 200–500 px based on the longest task name.
-- **Today line**, **weekend / holiday shading**, **progress overlay** (`is N% completed`), **custom colours** (`is colored in #hex/TextColor`).
-- **Collapsible sections:** click a section header or use "Collapse all" / "Expand all".
-- **Notes** rendered in the right-hand notes column. Multi-line `note bottom` + `end note` blocks attach automatically to the previously defined task/milestone.
-- **Implicit project start:** if `Project starts` is missing in the `.puml`, the renderer derives the anchor from the earliest task/milestone → the `T+N` scale still works.
 
-### Controls
-- **Date filter** (from / to) as a manual override; "Auto" resets to autoWindow + scales to the browser width (sticky; re-fits on panel collapse, splitter drag, window resize).
-- **Zoom** via buttons (+/−) or Ctrl + mouse wheel (cursor-anchored).
-- **Tooltips** on bars/milestones/notes (XSS-safe via DOM API). For tasks: start, end, duration (days/weeks), completion (`is N% completed > 0`), direct predecessors and successors (with display labels from `[Display] as [alias]`). For milestones: date + predecessors/successors. The note text shows up in the hover tooltip even when the "Show notes" toggle is off.
-- **Interactive highlighting:** hovering a bar/milestone highlights all incoming and outgoing dependency arrows (amber); hovering an arrow highlights the line (teal). A click freezes the selection (**pin mode**) — the tooltip is then suppressed; a second click or `ESC` releases the pin.
-- **Keyboard:** section headers and bars/milestones are reachable via `Tab` — `Enter`/`Space` toggles a section, focusing a bar/milestone shows the same tooltip as hover. Dependency arrows remain mouse-only.
-- **Toggles:** milestones, notes, dependencies, critical path, auto-reload.
-- **View buttons:** `100%` (fixed zoom at 14 px/day, for reproducible export) and `Auto` (sticky resize-fit + date window expanded to all tasks).
+- **Standard, Kompakt, Große Schrift, Druck and Hoher Kontrast** control font size, row height and colours. Explicit task colours remain intact.
+- The **time axis** adapts to the zoom level. It can show years, quarters, months, calendar weeks, days, project days and weekdays. The header and left column stay visible while scrolling.
+- Shading identifies closed days and a line marks today. The right column previews notes. Hovering over a bar reveals the full note even with that column hidden.
+- **Abhängigkeiten** shows straight or rounded connectors. Lines route around bars, diamonds and outer labels where space permits.
 
-### Export
-- **SVG** (vector, fully editable).
-- **PNG** (4× supersampling).
-- **PDF / A4 landscape print** (with the Source Sans 3 font embedded for font-faithful output).
-- **HTML** — a standalone, interactive file with the diagram permanently embedded, for handing off without folder access (no PlantUML server, no backend needed). Folder/file picking, reload, auto-reload, and the Export HTML button itself are hidden in it (re-exporting an already-static export makes no sense); SVG/PNG/PDF export, zoom, date filter, and toggles stay usable and reflect the state at export time. A note marks the file as a static snapshot.
+### Search and navigation
 
-### Persistence
-- IndexedDB caches the last selected folder handle (no re-picking after reload) and the embedded print font.
-- **No built-in versioning** — see [Versioning](#versioning).
+- **Ctrl+F** or **⌘F** opens search on the left, even if the sidebar is collapsed. Search display names, aliases, sections and optionally notes. Matches and details of the selected item appear below the search field. Enter or ↓ advances, Shift+Enter or ↑ goes back. Search opens collapsed sections and reaches matches outside the current date range. **Esc** restores the previous view.
+- **Von** is the first day and **Bis** is the exclusive upper bound. You can set a range of up to 3,650 days. The day count below the zoom buttons shows how far each arrow moves. **Heute** centres the current day. **Gesamt** fits the entire project to the window.
+- **+**, **−** and **100 %** keep the day at the centre of the visible timeline in place. **Ctrl+wheel** zooms at the pointer. At an edge, reversing the zoom takes you back to your spot. The current scale appears below the buttons. 100% equals 14 pixels per day. Reloading the same file preserves zoom and collapsed sections.
+- **Tab** visits sections, tasks, milestones and links. Enter or Space toggles a section or selects a task. Click to pin a highlight and click again or press Esc to release it.
+- Under **Darstellung** in the sidebar, the **Große Schrift** layout increases text size and keeps the controls visible. **Präsentieren** hides the sidebar and diagnostics and enters full screen when available. Choose **Präsentation beenden** below the chart or press Esc to restore the previous view.
+
+### Assessing dates
+
+- Click a metric in **Darstellung → Kennzahlen** to filter the plan. The overview lists up to three upcoming milestones. Only tasks past their last day with explicit progress below 100% count as overdue. Tasks without progress data have unknown status.
+- Select a task and choose direct neighbours, all predecessors, all successors or both chains under **Fokus**. Solid lines indicate timing constraints. Dashed lines represent purely visual links. Rows stay in place.
+- **Kritischer Pfad (BETA)** marks critical tasks in red and small positive float with dashed orange outlines. The threshold is adjustable. Details show total float, latest dates and driving successors.
+- Float is calculated in calendar days using existing durations and lags up to the end of the connected component. It does not reschedule pauses, closed days or fixed dates after a shift. When no reliable finish-to-start chain exists, the renderer omits the numerical estimate.
+
+### Sharing and printing
+
+| Output | Included information |
+|---|---|
+| **HTML mit Bedienung** | Search, zoom, controls and interactive re-export remain available in the copy. It includes the **full source** with comments, links and hidden notes. The file list and folder access stay local. |
+| **SVG** | The current chart with visible names, note previews and highlights. Source text, link destinations, file lists, hidden notes and tooltip metadata are omitted. |
+| **PNG** | The same graphic at up to four times the original resolution. Very large plans are scaled down to fit image limits. |
+| **Druckvorschau / PDF** | A4 through A0 landscape. The preview captures the current date range, selection and collapsed sections. Each page repeats the time axis and row labels. |
+
+Check visible labels and notes before sharing.
+
+### Saving a project plan as a PDF
+
+Open **Druckvorschau / PDF** and choose a profile. You can then change the paper and minimum font size. The preview shows the page count and smallest chart text. At 100% zoom with the standard layout, the Sprint demo in the overview profile takes two A4 sheets or one A3 sheet.
+
+| Profile | Defaults | Page layout |
+|---|---|---|
+| Übersicht | A4 · 8 pt | Fits the entire date range to the page width when possible. |
+| Wochenplanung | A4 · 9 pt | Leaves room for calendar weeks and starts new time ranges on Mondays when possible. |
+| Detailplanung | A3 · 9 pt | Shows individual days. |
+| Wandplan | A1 · 14 pt | Uses large text for reading from a distance. |
+
+- **Automatisch** redraws the timeline for the paper. **Bildschirmmaßstab** uses the day width from the screen. Both split between whole days and rows, preferring section boundaries when the page count stays the same. If you exceed 80 pages, choose larger paper or a smaller minimum font size.
+- **Eine Seite** scales the entire view onto a single sheet. Text can become very small.
+- **Miniaturen**, the page selector, Page Up/Down and zoom only control the preview. All pages are printed. If the source file changes, reopen the preview for the new version.
+- **Kopf- und Fußzeile** can include the project title, date range per page, plan version, revision date and page number. When space is limited, only the version is shortened to keep the date and page number visible. The date defaults to today. Clear it to omit the date. You can add a local logo (PNG or JPEG up to 4 MB). The logo and your entries last only for this preview.
+- Click **Drucken / PDF speichern** and choose **Save as PDF** in the print dialog. Keep the chosen paper size, check that the scale is 100% and disable browser headers and footers.
+
+### Local settings
+
+When possible, the browser remembers file and directory access, layout, switches and the float threshold. It stores the time window, zoom and collapsed sections by filename. The app also works with storage blocked. Interactive copies load their own embedded view. The optional Source Sans 3 font comes from Google Fonts. A system font is used offline.
 
 ---
 
@@ -93,7 +117,7 @@ curl -fLO https://github.com/jcmx9/plantuml-renderer/releases/latest/download/pl
 Invoke-WebRequest https://github.com/jcmx9/plantuml-renderer/releases/latest/download/plantuml-renderer.html -OutFile plantuml-renderer.html
 ```
 
-> **Caution:** Do not save GitHub's file view (`github.com/…/blob/main/plantuml-renderer.html`) via "Save page as" — that stores the GitHub web page (several MB, full of `<link rel="dns-prefetch">`/`modulepreload` elements) instead of the renderer. Opened locally, it pulls in loads of GitHub resources and ends up in *"Whoa there! You have triggered an abuse detection mechanism."* The real file is about 160 KB and starts with `<!DOCTYPE html>` / `<html lang="de">`.
+> **Caution:** Do not save GitHub's file view (`github.com/…/blob/main/plantuml-renderer.html`) via "Save page as" — that stores the GitHub web page (several MB, full of `<link rel="dns-prefetch">`/`modulepreload` elements) instead of the renderer. Opened locally, it pulls in loads of GitHub resources and ends up in *"Whoa there! You have triggered an abuse detection mechanism."* The real file starts with `<!DOCTYPE html>` / `<html lang="de">`.
 
 ---
 
@@ -105,12 +129,12 @@ xdg-open plantuml-renderer.html  # Linux
 start plantuml-renderer.html     # Windows
 ```
 
-Caveat: the File System Access API (`showDirectoryPicker`) may be blocked when invoked via `file://`, depending on the browser version.
+If your browser restricts direct file access, open a snapshot or use the local server.
 
 ### Option 2: local Python web server (recommended)
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Then open in the browser:
@@ -119,19 +143,14 @@ Then open in the browser:
 http://localhost:8000/plantuml-renderer.html
 ```
 
-Advantages:
-- File System Access API works reliably.
-- Source Sans 3 font loads cleanly from Google Fonts.
-- IndexedDB origin is stable (`http://localhost:8000`) — persistence survives sessions.
-
-**Browser requirement:** Chromium-based (Chrome ≥ 86, Edge, Brave, Arc, Vivaldi). **Safari & Firefox** do not support `showDirectoryPicker` — folder watch will not work there.
+For directory access and automatic updates we recommend a current Chromium browser. The UI shows the available access mode.
 
 ### First steps
 
-1. Open the app in a browser.
-2. Click **"Choose folder"** → select a directory containing `.puml` files.
-3. Pick a file from the dropdown.
-4. Edit the `.puml` file in your editor of choice (VSCodium, VSCode, Vim, …) and save → the app re-renders within 1 s.
+1. Click **Beispiel ansehen** and search for `middle`.
+2. Choose **Alle Vorgänger** under **Fokus** to trace the dependencies. Esc restores the previous view.
+3. Open a file or choose a folder. Check whether **Auto-Reload aktiv** appears.
+4. Edit and save the file in your editor. If you opened a snapshot, open the file again.
 
 ---
 
@@ -340,7 +359,7 @@ This table lists **every construct supported by the renderer**. Anything not lis
 
 - **Source order matters.** Tasks appear in the order they are written. Sections group visually but do not change the date logic.
 - **Aliases for long names:** `[Implementation of the auth component] as [auth] starts …` keeps later references short.
-- **Implicit temporal links:** tasks without `afterTask` but with absolute dates are attached, for the **critical path** only, to the most recent earlier task whose `end ≤ start`. The CP stays meaningful even for date-anchored tasks.
+- **Timing constraints** drive the schedule. A visual arrow by itself does not move dates.
 
 ---
 
@@ -359,9 +378,11 @@ This "renderer = view, Git = manager" split keeps the renderer lean and uses est
 
 ## Example file
 
+[Lichterfest am See](examples/lichterfest.puml) shows a festival project with 12 tasks and 4 milestones. Open the plan and choose **HTML mit Bedienung** to share an interactive copy.
+
 The repository ships [`example.puml`](example.puml) — a complete sprint example with parallel streams that exercises virtually every supported syntax form: section + subsection, alias form, absolute and relative task constraints, multiple milestone variants, `then` form, `->` arrows, `is N% completed` / `is colored in #hex/textColor` modifiers, code and block comments, and a multi-line `note bottom` note.
 
-Load the file in the renderer, enable "Highlight critical path" → the longest chain (Discovery → QA → Release) is outlined in red, while the parallel streams (auth middleware, migration) stay unmarked.
+Open **Beispiel ansehen** and enable **Kritischer Pfad**. Select **QA sweep** to see its float and driving successor.
 
 ---
 
@@ -371,21 +392,22 @@ Every pull request to `main` runs the CI (`.github/workflows/ci.yml`). Run the s
 
 ```bash
 node scripts/smoke-test.js          # JS syntax, parser, critical path, date semantics, example.puml
+node scripts/browser-test.js        # Chromium, local files, controls and output
 shellcheck scripts/*.sh             # shell scripts
 scripts/check-consistency.sh        # version identical everywhere, README parity
 ```
+
+The browser test runs Chrome with a temporary profile. Set `CHROME` to use another Chromium executable. `node scripts/browser-test.js --screenshots` also saves screenshots and test PDFs from A4 through A0 in a temporary directory.
 
 ---
 
 ## Browser compatibility
 
-| Browser | Status | Note |
-|---|---|---|
-| Chrome ≥ 86 | ✅ full | recommended |
-| Edge (Chromium) | ✅ full | |
-| Brave / Arc / Vivaldi | ✅ full | |
-| Firefox | ⚠️ limited | no `showDirectoryPicker`, manual reload required |
-| Safari | ⚠️ limited | same as Firefox |
+| Access available in the browser | Workflow |
+|---|---|
+| File and directory pickers with read access | Single file or directory, automatic reload and reopening with permission |
+| File picker without persistent access | Snapshot from the picker or drag and drop, reopen to see changes |
+| No project file | Open the offline example and previously exported files |
 
 ---
 
